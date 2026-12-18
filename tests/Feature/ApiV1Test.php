@@ -1,0 +1,188 @@
+<?php
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+uses(RefreshDatabase::class);
+
+test('full v1 api workflow: auth, groups, invitations, rbac, tasks, subtasks, comments, reorder, bulk, dashboard', function () {
+    // 1. Register two users
+    $ownerRes = $this->postJson('/api/v1/auth/register', [
+        'name' => 'Luka Owner',
+        'email' => 'owner@example.com',
+        'password' => 'password123',
+        'password_confirmation' => 'password123',
+        'locale' => 'ka',
+    ])->assertStatus(201);
+
+    $ownerToken = $ownerRes->json('token');
+    expect($ownerToken)->not->toBeEmpty();
+    expect($ownerRes->json('user.locale'))->toBe('ka');
+
+    $memberRes = $this->postJson('/api/v1/auth/register', [
+        'name' => 'Nino Member',
+        'email' => 'member@example.com',
+        'password' => 'password123',
+        'password_confirmation' => 'password123',
+        'locale' => 'en',
+    ])->assertStatus(201);
+
+    $memberToken = $memberRes->json('token');
+    $memberId = $memberRes->json('user.id');
+
+    // 2. Owner creates a group
+    $groupRes = $this->withToken($ownerToken)->postJson('/api/v1/groups', [
+        'name' => 'Core Engineering',
+        'key' => 'ENG',
+        'description' => 'Product engineering sprints',
+        'color' => '#F59E0B',
+    ])->assertStatus(201);
+
+    $groupId = $groupRes->json('group.id');
+    $groupSlug = $groupRes->json('group.slug');
+    expect($groupRes->json('group.key'))->toBe('ENG');
+    expect($groupRes->json('group.my_role'))->toBe('owner');
+    expect($groupRes->json('group.labels'))->toHaveCount(4);
+
+    // 3. Owner invites member
+    $inviteRes = $this->withToken($ownerToken)->postJson("/api/v1/groups/{$groupId}/members/invite", [
+        'email' => 'member@example.com',
+        'role' => 'member',
+    ])->assertStatus(201);
+
+    $inviteToken = $inviteRes->json('invitation.token');
+    expect($inviteToken)->not->toBeEmpty();
+
+    // 4. Member sees invitation and accepts it
+    $this->withToken($memberToken)->getJson('/api/v1/invitations')
+        ->assertOk()
+        ->assertJsonCount(1, 'invitations');
+
+    $this->withToken($memberToken)->postJson("/api/v1/invitations/{$inviteToken}/accept")
+        ->assertOk();
+
+    // 5. Owner creates a task in the group assigned to member
+    $labelId = $groupRes->json('group.labels.0.id');
+    $taskRes = $this->withToken($ownerToken)->postJson('/api/v1/tasks', [
+        'name' => 'Ship Next.js SSR Landing Page',
+        'description' => '<p>Build bilingual landing page with SEO.</p>',
+        'group_id' => $groupId,
+        'assignee_id' => $memberId,
+        'status' => 'todo',
+        'priority' => 'high',
+        'due_date' => now()->addDays(3)->toDateString(),
+        'label_ids' => [$labelId],
+        'subtasks' => ['Add JSON-LD schema', 'Add Georgian copy'],
+    ])->assertStatus(201);
+
+    $taskId = $taskRes->json('task.id');
+    expect($taskRes->json('task.code'))->toBe('ENG-1');
+    expect($taskRes->json('task.subtasks'))->toHaveCount(2);
+
+    // 6. Member moves task via Kanban reorder & adds comment & toggles subtask
+    $this->withToken($memberToken)->postJson('/api/v1/tasks/reorder', [
+        'items' => [
+            ['id' => $taskId, 'status' => 'in_progress', 'position' => 0],
+        ],
+    ])->assertOk();
+
+    $subtaskId = $taskRes->json('task.subtasks.0.id');
+    $this->withToken($memberToken)->patchJson("/api/v1/tasks/{$taskId}/subtasks/{$subtaskId}", [
+        'completed' => true,
+    ])->assertOk()->assertJsonPath('subtask.completed', true);
+
+    $this->withToken($memberToken)->postJson("/api/v1/tasks/{$taskId}/comments", [
+        'body' => 'Started working on SSR metadata!',
+    ])->assertStatus(201);
+
+    // 7. Verify Group show endpoint returns tasks, members, labels in 1 call
+    $showGroup = $this->withToken($memberToken)->getJson("/api/v1/groups/{$groupSlug}")
+        ->assertOk();
+    expect($showGroup->json('tasks'))->toHaveCount(1);
+    expect($showGroup->json('tasks.0.status'))->toBe('in_progress');
+    expect($showGroup->json('group.members'))->toHaveCount(2);
+
+    // 8. Verify Dashboard endpoint returns aggregated stats in 1 call
+    $dash = $this->withToken($memberToken)->getJson('/api/v1/dashboard')
+        ->assertOk();
+    expect($dash->json('stats.total'))->toBe(1);
+    expect($dash->json('stats.in_progress'))->toBe(1);
+    expect($dash->json('groups'))->toHaveCount(1);
+
+    // 9. Verify RBAC: member cannot update group settings, viewer cannot create tasks
+    $this->withToken($memberToken)->patchJson("/api/v1/groups/{$groupId}", [
+        'name' => 'Hacked',
+    ])->assertStatus(403);
+
+    $this->withToken($ownerToken)->patchJson("/api/v1/groups/{$groupId}/members/{$memberId}", [
+        'role' => 'viewer',
+    ])->assertOk();
+
+    $this->withToken($memberToken)->postJson('/api/v1/tasks', [
+        'name' => 'Should be forbidden',
+        'group_id' => $groupId,
+    ])->assertStatus(403);
+
+    // 10. Bulk action by owner
+    $this->withToken($ownerToken)->postJson('/api/v1/tasks/bulk', [
+        'task_ids' => [$taskId],
+        'action' => 'status',
+        'value' => 'done',
+    ])->assertOk()->assertJsonPath('affected', 1);
+
+    $this->withToken($ownerToken)->getJson("/api/v1/tasks/{$taskId}")
+        ->assertOk()
+        ->assertJsonPath('task.completed', true)
+        ->assertJsonPath('task.status', 'done');
+});
+
+test('profile preferences can be partially updated, retrieved, and validated', function () {
+    $registerRes = $this->postJson('/api/v1/auth/register', [
+        'name' => 'Custom User',
+        'email' => 'custom@example.com',
+        'password' => 'password123',
+        'password_confirmation' => 'password123',
+    ])->assertStatus(201);
+
+    $token = $registerRes->json('token');
+
+    // Defaults returned on registration
+    expect($registerRes->json('user.preferences.palette'))->toBe('amber');
+    expect($registerRes->json('user.preferences.font_family'))->toBe('inter');
+    expect($registerRes->json('user.preferences.surface_tint'))->toBe('tinted');
+
+    // Partial update merges with existing preferences without wiping defaults
+    $patchRes = $this->withToken($token)->patchJson('/api/v1/profile', [
+        'theme' => 'dark',
+        'preferences' => [
+            'palette' => 'custom',
+            'custom_color' => '#3B82F6',
+            'font_family' => 'mono',
+            'radius' => 'sharp',
+        ],
+    ])->assertOk();
+
+    expect($patchRes->json('user.theme'))->toBe('dark');
+    expect($patchRes->json('user.preferences.palette'))->toBe('custom');
+    expect($patchRes->json('user.preferences.custom_color'))->toBe('#3B82F6');
+    expect($patchRes->json('user.preferences.font_family'))->toBe('mono');
+    expect($patchRes->json('user.preferences.radius'))->toBe('sharp');
+    expect($patchRes->json('user.preferences.density'))->toBe('comfortable');
+    expect($patchRes->json('user.preferences.font_scale'))->toBe('md');
+    expect($patchRes->json('user.preferences.surface_tint'))->toBe('tinted');
+
+    // Persisted and returned on /api/v1/auth/me
+    $meRes = $this->withToken($token)->getJson('/api/v1/auth/me')->assertOk();
+    expect($meRes->json('user.preferences.palette'))->toBe('custom');
+    expect($meRes->json('user.preferences.custom_color'))->toBe('#3B82F6');
+    expect($meRes->json('user.preferences.font_family'))->toBe('mono');
+
+    // Validation rejects invalid palette and hex color
+    $this->withToken($token)->patchJson('/api/v1/profile', [
+        'preferences' => [
+            'palette' => 'neon_invalid',
+            'custom_color' => 'not-a-hex',
+        ],
+    ])->assertStatus(422)
+        ->assertJsonValidationErrors(['preferences.palette', 'preferences.custom_color']);
+});
