@@ -9,15 +9,22 @@ import {
   Palette,
   Shield,
   Trash2,
+  Unlink,
   Upload,
   User as UserIcon,
 } from "lucide-react";
 import { apiFetch, ApiError } from "@/lib/client-api";
+import { GitHubIcon, GoogleIcon } from "@/components/auth/OAuthButtons";
 import { AppearanceStudio } from "@/components/settings/AppearanceStudio";
 import { Avatar } from "@/components/ui/Avatar";
 import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/lib/utils";
-import type { Locale, User } from "@/types";
+import type {
+  Locale,
+  OAuthProvider,
+  OAuthProvidersMap,
+  User,
+} from "@/types";
 import type { Dictionary } from "@/i18n";
 
 type SettingsTab = "personalization" | "profile" | "security";
@@ -29,10 +36,12 @@ function parseTab(value: string | null): SettingsTab {
 
 export function SettingsClient({
   initialUser,
+  oauthProviders = { google: false, github: false },
   locale,
   dict,
 }: {
   initialUser: User;
+  oauthProviders?: OAuthProvidersMap;
   locale: Locale;
   dict: Dictionary;
 }) {
@@ -45,12 +54,50 @@ export function SettingsClient({
     parseTab(searchParams.get("tab"))
   );
 
+  const [oauthMsg, setOauthMsg] = useState<string | null>(null);
+  const [oauthErr, setOauthErr] = useState<string | null>(null);
+  const [oauthBusy, setOauthBusy] = useState<OAuthProvider | null>(null);
+
   useEffect(() => {
     const param = searchParams.get("tab");
-    if (param === "personalization" || param === "profile" || param === "security") {
+    if (
+      param === "personalization" ||
+      param === "profile" ||
+      param === "security"
+    ) {
       setActiveTab(param);
     }
   }, [searchParams]);
+
+  useEffect(() => {
+    const linked = searchParams.get("oauth_linked");
+    const errCode = searchParams.get("oauth_error");
+    if (!linked && !errCode) return;
+
+    setActiveTab("security");
+
+    if (linked) {
+      setOauthMsg(dict.settings.connectedSuccess);
+      setOauthErr(null);
+      toast(dict.settings.connectedSuccess);
+    } else if (errCode) {
+      const msg =
+        dict.auth.oauthErrors[
+          errCode as keyof typeof dict.auth.oauthErrors
+        ] || dict.auth.oauthErrors.link_failed;
+      setOauthErr(msg);
+      setOauthMsg(null);
+      toast(msg, "error");
+    }
+
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("oauth_linked");
+    params.delete("oauth_error");
+    params.set("tab", "security");
+    router.replace(`/${locale}/app/settings?${params.toString()}`, {
+      scroll: false,
+    });
+  }, [searchParams, locale, router, toast, dict]);
 
   function selectTab(next: SettingsTab) {
     setActiveTab(next);
@@ -85,8 +132,12 @@ export function SettingsClient({
   const [pwErr, setPwErr] = useState<string | null>(null);
 
   const [deletePassword, setDeletePassword] = useState("");
+  const [deleteEmail, setDeleteEmail] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [deleteErr, setDeleteErr] = useState<string | null>(null);
+
+  const hasPassword = user.has_password !== false;
+  const socialAccounts = user.social_accounts ?? [];
 
   async function saveProfile(e: FormEvent) {
     e.preventDefault();
@@ -154,6 +205,28 @@ export function SettingsClient({
     }
   }
 
+  async function handleDisconnectProvider(provider: OAuthProvider) {
+    setOauthBusy(provider);
+    setOauthErr(null);
+    setOauthMsg(null);
+    try {
+      const res = await apiFetch<{ user: User }>(`/auth/oauth/${provider}`, {
+        method: "DELETE",
+      });
+      setUser(res.user);
+      setOauthMsg(dict.settings.disconnectedSuccess);
+      toast(dict.settings.disconnectedSuccess);
+      router.refresh();
+    } catch (err) {
+      const msg =
+        err instanceof ApiError ? err.message : dict.common.errorGeneric;
+      setOauthErr(msg);
+      toast(msg, "error");
+    } finally {
+      setOauthBusy(null);
+    }
+  }
+
   async function updatePassword(e: FormEvent) {
     e.preventDefault();
     setPwMsg(null);
@@ -166,19 +239,32 @@ export function SettingsClient({
 
     setPwSaving(true);
     try {
-      await apiFetch("/profile/password", {
-        method: "PUT",
-        body: {
-          current_password: currentPassword,
-          password: newPassword,
-          password_confirmation: confirmPassword,
-        },
-      });
+      const body: Record<string, string> = {
+        password: newPassword,
+        password_confirmation: confirmPassword,
+      };
+      if (hasPassword) {
+        body.current_password = currentPassword;
+      }
+
+      const res = await apiFetch<{ ok: boolean; user?: User }>(
+        "/profile/password",
+        {
+          method: "PUT",
+          body,
+        }
+      );
+      if (res.user) {
+        setUser(res.user);
+      } else if (!hasPassword) {
+        setUser((prev) => ({ ...prev, has_password: true }));
+      }
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
       setPwMsg(dict.settings.savedMsg);
       toast(dict.settings.savedMsg);
+      router.refresh();
     } catch (err) {
       setPwErr(
         err instanceof ApiError ? err.message : dict.common.errorGeneric
@@ -190,13 +276,25 @@ export function SettingsClient({
 
   async function handleDeleteAccount(e: FormEvent) {
     e.preventDefault();
-    if (!deletePassword) return;
+    if (hasPassword && !deletePassword) return;
+    if (!hasPassword && !deleteEmail.trim()) return;
+
+    if (
+      !hasPassword &&
+      deleteEmail.trim().toLowerCase() !== user.email.toLowerCase()
+    ) {
+      setDeleteErr(dict.settings.deleteEmailMismatch);
+      return;
+    }
+
     setDeleting(true);
     setDeleteErr(null);
     try {
       await apiFetch("/profile", {
         method: "DELETE",
-        body: { password: deletePassword },
+        body: hasPassword
+          ? { password: deletePassword }
+          : { confirm_email: deleteEmail.trim() },
       });
       await apiFetch("/api/auth/logout", { method: "POST" });
       router.push(`/${locale}`);
@@ -222,6 +320,20 @@ export function SettingsClient({
     { key: "profile", label: dict.settings.tabs.profile, icon: UserIcon },
     { key: "security", label: dict.settings.tabs.security, icon: Shield },
   ];
+
+  const providerRows: Array<{
+    id: OAuthProvider;
+    name: string;
+    enabled: boolean;
+  }> = [
+    { id: "google", name: "Google", enabled: oauthProviders.google },
+    { id: "github", name: "GitHub", enabled: oauthProviders.github },
+  ];
+
+  const showConnectedAccountsCard =
+    oauthProviders.google ||
+    oauthProviders.github ||
+    socialAccounts.length > 0;
 
   return (
     <div className="max-w-6xl space-y-6">
@@ -381,9 +493,128 @@ export function SettingsClient({
       {/* Security & Account Tab */}
       {activeTab === "security" && (
         <div role="tabpanel" className="max-w-2xl space-y-6">
-          {/* Update Password */}
+          {/* Connected Accounts */}
+          {showConnectedAccountsCard && (
+            <section className="card space-y-4 p-5 sm:p-6">
+              <div>
+                <h2 className="section-title">
+                  {dict.settings.connectedAccountsTitle}
+                </h2>
+                <p className="mt-1 text-xs text-foreground-muted">
+                  {dict.settings.connectedAccountsDesc}
+                </p>
+              </div>
+
+              {oauthErr && (
+                <div role="alert" className="alert-error">
+                  {oauthErr}
+                </div>
+              )}
+              {oauthMsg && (
+                <div role="status" className="alert-success">
+                  {oauthMsg}
+                </div>
+              )}
+
+              <div className="divide-y rounded-xl border bg-background/50">
+                {providerRows
+                  .filter(
+                    (row) =>
+                      row.enabled ||
+                      socialAccounts.some((acc) => acc.provider === row.id)
+                  )
+                  .map((row) => {
+                    const linked = socialAccounts.find(
+                      (acc) => acc.provider === row.id
+                    );
+                    const isOnlyMethod =
+                      linked && !hasPassword && socialAccounts.length <= 1;
+
+                    return (
+                      <div
+                        key={row.id}
+                        className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5"
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-surface">
+                            {row.id === "google" ? (
+                              <GoogleIcon className="size-4" />
+                            ) : (
+                              <GitHubIcon className="size-4" />
+                            )}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium text-foreground">
+                              {row.name}
+                            </p>
+                            <p className="truncate text-xs text-foreground-muted">
+                              {linked
+                                ? `${dict.settings.connectedAs} ${
+                                    linked.email || linked.name || row.name
+                                  }`
+                                : dict.settings.notConnected}
+                            </p>
+                          </div>
+                        </div>
+
+                        {linked ? (
+                          <button
+                            type="button"
+                            disabled={oauthBusy !== null || isOnlyMethod}
+                            title={
+                              isOnlyMethod
+                                ? dict.settings.lastAuthMethodHint
+                                : undefined
+                            }
+                            onClick={() => handleDisconnectProvider(row.id)}
+                            className="btn btn-secondary btn-sm"
+                          >
+                            {oauthBusy === row.id ? (
+                              <Loader2 className="size-3.5 animate-spin" />
+                            ) : (
+                              <Unlink className="size-3.5" />
+                            )}
+                            <span>{dict.settings.disconnectProvider}</span>
+                          </button>
+                        ) : (
+                          <a
+                            href={`/api/auth/oauth/${row.id}?mode=link&locale=${locale}`}
+                            onClick={() => setOauthBusy(row.id)}
+                            className="btn btn-secondary btn-sm"
+                          >
+                            {oauthBusy === row.id && (
+                              <Loader2 className="size-3.5 animate-spin" />
+                            )}
+                            <span>{dict.settings.connectProvider}</span>
+                          </a>
+                        )}
+                      </div>
+                    );
+                  })}
+              </div>
+
+              {!hasPassword && socialAccounts.length <= 1 && (
+                <p className="text-[11px] text-foreground-subtle">
+                  {dict.settings.lastAuthMethodHint}
+                </p>
+              )}
+            </section>
+          )}
+
+          {/* Update or Set Password */}
           <form onSubmit={updatePassword} className="card space-y-4 p-5 sm:p-6">
-            <h2 className="section-title">{dict.settings.passwordTitle}</h2>
+            <div>
+              <h2 className="section-title">
+                {hasPassword
+                  ? dict.settings.passwordTitle
+                  : dict.settings.setPasswordTitle}
+              </h2>
+              {!hasPassword && (
+                <p className="mt-1 text-xs text-foreground-muted">
+                  {dict.settings.setPasswordDesc}
+                </p>
+              )}
+            </div>
 
             {pwErr && (
               <div role="alert" className="alert-error">
@@ -396,38 +627,45 @@ export function SettingsClient({
               </div>
             )}
 
-            <div className="grid gap-3.5 sm:grid-cols-3">
-              <div>
-                <label htmlFor={`${uid}-curpw`} className="label">
-                  {dict.settings.currentPassword}
-                </label>
-                <div className="relative">
-                  <input
-                    id={`${uid}-curpw`}
-                    type={showCurrentPw ? "text" : "password"}
-                    required
-                    value={currentPassword}
-                    onChange={(e) => setCurrentPassword(e.target.value)}
-                    className="input pr-9"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowCurrentPw((v) => !v)}
-                    aria-label={
-                      showCurrentPw
-                        ? dict.auth.hidePassword
-                        : dict.auth.showPassword
-                    }
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-foreground-subtle hover:text-foreground"
-                  >
-                    {showCurrentPw ? (
-                      <EyeOff className="size-3.5" />
-                    ) : (
-                      <Eye className="size-3.5" />
-                    )}
-                  </button>
+            <div
+              className={cn(
+                "grid gap-3.5",
+                hasPassword ? "sm:grid-cols-3" : "sm:grid-cols-2"
+              )}
+            >
+              {hasPassword && (
+                <div>
+                  <label htmlFor={`${uid}-curpw`} className="label">
+                    {dict.settings.currentPassword}
+                  </label>
+                  <div className="relative">
+                    <input
+                      id={`${uid}-curpw`}
+                      type={showCurrentPw ? "text" : "password"}
+                      required
+                      value={currentPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                      className="input pr-9"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowCurrentPw((v) => !v)}
+                      aria-label={
+                        showCurrentPw
+                          ? dict.auth.hidePassword
+                          : dict.auth.showPassword
+                      }
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-foreground-subtle hover:text-foreground"
+                    >
+                      {showCurrentPw ? (
+                        <EyeOff className="size-3.5" />
+                      ) : (
+                        <Eye className="size-3.5" />
+                      )}
+                    </button>
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div>
                 <label htmlFor={`${uid}-newpw`} className="label">
@@ -478,7 +716,9 @@ export function SettingsClient({
 
             <button type="submit" disabled={pwSaving} className="btn btn-dark">
               {pwSaving && <Loader2 className="size-4 animate-spin" />}
-              {dict.settings.updatePasswordBtn}
+              {hasPassword
+                ? dict.settings.updatePasswordBtn
+                : dict.settings.setPasswordBtn}
             </button>
           </form>
 
@@ -503,18 +743,33 @@ export function SettingsClient({
             )}
 
             <div className="flex flex-wrap gap-3">
-              <input
-                type="password"
-                required
-                value={deletePassword}
-                onChange={(e) => setDeletePassword(e.target.value)}
-                placeholder={dict.settings.enterPasswordDelete}
-                aria-label={dict.settings.enterPasswordDelete}
-                className="input min-w-[200px] flex-1"
-              />
+              {hasPassword ? (
+                <input
+                  type="password"
+                  required
+                  value={deletePassword}
+                  onChange={(e) => setDeletePassword(e.target.value)}
+                  placeholder={dict.settings.enterPasswordDelete}
+                  aria-label={dict.settings.enterPasswordDelete}
+                  className="input min-w-[200px] flex-1"
+                />
+              ) : (
+                <input
+                  type="email"
+                  required
+                  value={deleteEmail}
+                  onChange={(e) => setDeleteEmail(e.target.value)}
+                  placeholder={dict.settings.enterEmailDelete}
+                  aria-label={dict.settings.enterEmailDelete}
+                  className="input min-w-[200px] flex-1"
+                />
+              )}
               <button
                 type="submit"
-                disabled={deleting || !deletePassword}
+                disabled={
+                  deleting ||
+                  (hasPassword ? !deletePassword : !deleteEmail.trim())
+                }
                 className="btn btn-danger"
               >
                 {deleting && <Loader2 className="size-4 animate-spin" />}

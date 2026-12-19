@@ -8,10 +8,12 @@ import {
   FolderKanban,
   LayoutDashboard,
   LogOut,
+  Megaphone,
   Menu,
   Plus,
   Search,
   Settings,
+  ShieldCheck,
   Users,
   X,
 } from "lucide-react";
@@ -35,6 +37,7 @@ export function AppShell({
   pendingInvitationsCount,
   locale,
   dict,
+  announcementBanner,
   children,
 }: {
   user: User;
@@ -42,6 +45,7 @@ export function AppShell({
   pendingInvitationsCount: number;
   locale: Locale;
   dict: Dictionary;
+  announcementBanner?: { enabled: boolean; severity: "info" | "warning" | "critical"; text: string };
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -298,6 +302,20 @@ export function AppShell({
 
       {/* Footer User & Settings */}
       <div className="shrink-0 space-y-2 border-t p-3">
+        {user.is_admin && (
+          <Link
+            href="/admin"
+            onClick={() => setMobileOpen(false)}
+            className="flex items-center justify-between rounded-lg border border-brand-500/30 bg-brand-50/70 px-2.5 py-2 text-[13px] font-semibold text-foreground transition-colors hover:bg-brand-100/80 dark:bg-brand-500/10 dark:hover:bg-brand-500/20"
+          >
+            <span className="flex items-center gap-2.5">
+              <ShieldCheck className="size-4 text-brand-600 dark:text-brand-400" />
+              <span>Admin Panel</span>
+            </span>
+            <span className="font-mono text-[10px] text-foreground-subtle">/admin</span>
+          </Link>
+        )}
+
         <Link
           href={`/${locale}/app/settings`}
           onClick={() => setMobileOpen(false)}
@@ -373,6 +391,22 @@ export function AppShell({
 
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
+        {announcementBanner?.enabled && announcementBanner.text && (
+          <div
+            className={cn(
+              "flex items-center justify-center gap-2 px-4 py-2 text-xs font-medium",
+              announcementBanner.severity === "critical"
+                ? "bg-rose-600 text-white"
+                : announcementBanner.severity === "warning"
+                ? "bg-amber-400 text-amber-950"
+                : "bg-foreground text-surface"
+            )}
+          >
+            <Megaphone className="size-3.5 shrink-0" />
+            <span>{announcementBanner.text}</span>
+          </div>
+        )}
+
         {/* Top Utility Bar */}
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b bg-background/85 px-3 backdrop-blur-md sm:gap-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-2">

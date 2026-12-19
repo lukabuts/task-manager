@@ -5,7 +5,10 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\GroupResource;
 use App\Http\Resources\UserResource;
+use App\Models\AdminAuditLog;
+use App\Models\AppSetting;
 use App\Models\User;
+use App\Support\AdminAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -26,6 +29,31 @@ class AuthController extends Controller
             'locale' => ['sometimes', 'in:en,ka'],
         ]);
 
+        if (AdminAccess::isAdminEmail($validated['email'])) {
+            AdminAuditLog::record(
+                $validated['email'],
+                'auth.denied',
+                'auth',
+                'register',
+                'critical',
+                ['code' => 'admin_oauth_only', 'reason' => 'Attempted password registration using admin email'],
+                $request
+            );
+
+            return response()->json([
+                'code' => 'admin_oauth_only',
+                'message' => 'This email is reserved for OAuth-only administrator login.',
+            ], 403);
+        }
+
+        $publicSignups = AppSetting::getValue('public_signups');
+        if (empty($publicSignups['enabled'])) {
+            return response()->json([
+                'code' => 'signups_disabled',
+                'message' => 'Public registration is currently paused by the administrator.',
+            ], 403);
+        }
+
         $user = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
@@ -34,7 +62,8 @@ class AuthController extends Controller
             'theme' => 'system',
         ]);
 
-        $token = $user->createToken('web-session')->plainTextToken;
+        $token = $user->createToken('web-session', ['user'])->plainTextToken;
+        $user->load('socialAccounts');
 
         return response()->json([
             'token' => $token,
@@ -50,7 +79,25 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        $throttleKey = Str::transliterate(Str::lower($validated['email']) . '|' . $request->ip());
+        $normalizedEmail = Str::lower($validated['email']);
+        if (AdminAccess::isAdminEmail($normalizedEmail)) {
+            AdminAuditLog::record(
+                $normalizedEmail,
+                'auth.denied',
+                'auth',
+                'password',
+                'warning',
+                ['code' => 'admin_oauth_only', 'reason' => 'Blocked password login attempt for admin email'],
+                $request
+            );
+
+            return response()->json([
+                'code' => 'admin_oauth_only',
+                'message' => 'Administrator account can only sign in with Google or GitHub OAuth.',
+            ], 403);
+        }
+
+        $throttleKey = Str::transliterate($normalizedEmail . '|' . $request->ip());
 
         if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
             $seconds = RateLimiter::availableIn($throttleKey);
@@ -64,9 +111,9 @@ class AuthController extends Controller
             ]);
         }
 
-        $user = User::where('email', Str::lower($validated['email']))->first();
+        $user = User::where('email', $normalizedEmail)->first();
 
-        if (!$user || !Hash::check($validated['password'], $user->password)) {
+        if (!$user || !$user->password || !Hash::check($validated['password'], $user->password)) {
             RateLimiter::hit($throttleKey);
             Log::warning('TaskManager API failed login', [
                 'ip' => $request->ip(),
@@ -78,9 +125,17 @@ class AuthController extends Controller
             ]);
         }
 
+        if ($user->isSuspended()) {
+            return response()->json([
+                'code' => 'account_suspended',
+                'message' => $user->suspended_reason ?: 'Your account has been suspended by the administrator.',
+            ], 403);
+        }
+
         RateLimiter::clear($throttleKey);
 
-        $token = $user->createToken('web-session')->plainTextToken;
+        $token = $user->createToken('web-session', ['user'])->plainTextToken;
+        $user->load('socialAccounts');
 
         return response()->json([
             'token' => $token,
@@ -99,6 +154,7 @@ class AuthController extends Controller
     public function me(Request $request): JsonResponse
     {
         $user = $request->user();
+        $user->load('socialAccounts');
         $groups = $user->groups()
             ->where('is_archived', false)
             ->withCount([
@@ -114,6 +170,8 @@ class AuthController extends Controller
             'user' => new UserResource($user),
             'groups' => GroupResource::collection($groups),
             'pending_invitations_count' => $user->pendingInvitations()->count(),
+            'app_status' => AppSetting::publicStatus(),
+            'admin_oauth_active' => AdminAccess::validateAdminOAuthToken($user)['valid'],
         ]);
     }
 }

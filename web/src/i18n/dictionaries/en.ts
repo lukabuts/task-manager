@@ -170,6 +170,24 @@ const en = {
       "Team groups with role-based permissions",
       "Formatted specs, subtasks, comments, and activity history",
     ],
+    continueWithGoogle: "Continue with Google",
+    continueWithGithub: "Continue with GitHub",
+    orContinueWithEmail: "or continue with email",
+    redirectingProvider: "Redirecting...",
+    oauthErrors: {
+      cancelled: "Sign-in was cancelled.",
+      invalid_state: "Security check failed. Please try signing in again.",
+      email_unverified:
+        "A verified email address is required on your provider account.",
+      account_in_use:
+        "This provider account is already linked to another Organizer user.",
+      provider_already_linked:
+        "Another account for this provider is already connected.",
+      provider_unavailable:
+        "This sign-in provider is currently unavailable.",
+      auth_failed: "Could not complete sign-in. Please try again.",
+      link_failed: "Could not connect provider account. Please try again.",
+    },
   },
   status: {
     backlog: "Backlog",
@@ -576,6 +594,23 @@ const en = {
       "Once deleted, your personal tasks and account data cannot be recovered.",
     deleteAccountBtn: "Delete account",
     enterPasswordDelete: "Enter your password to confirm",
+    connectedAccountsTitle: "Connected Accounts",
+    connectedAccountsDesc:
+      "Sign in faster by linking Google or GitHub to your Organizer account.",
+    connectProvider: "Connect",
+    disconnectProvider: "Disconnect",
+    connectedAs: "Connected as",
+    notConnected: "Not connected",
+    connectedSuccess: "Account connected successfully.",
+    disconnectedSuccess: "Account disconnected.",
+    lastAuthMethodHint:
+      "Set a password or connect another provider before disconnecting your only sign-in method.",
+    setPasswordTitle: "Set a Password",
+    setPasswordDesc:
+      "You currently sign in with a connected provider. Add a password to enable email sign-in too.",
+    setPasswordBtn: "Set password",
+    enterEmailDelete: "Type your account email to confirm",
+    deleteEmailMismatch: "Email address does not match your account.",
   },
   command: {
     placeholder: "Type a command or jump to a group...",

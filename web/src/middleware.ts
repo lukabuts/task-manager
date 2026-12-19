@@ -26,6 +26,8 @@ export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (
+    pathname === "/admin" ||
+    pathname.startsWith("/admin/") ||
     pathname.startsWith("/api") ||
     pathname.startsWith("/_next") ||
     pathname.startsWith("/images") ||
@@ -36,6 +38,24 @@ export function middleware(request: NextRequest) {
     PUBLIC_FILE.test(pathname)
   ) {
     return NextResponse.next();
+  }
+
+  // Redirect locale-prefixed /en/admin or /ka/admin straight to /admin
+  const localeAdminMatch = pathname.match(/^\/(en|ka)\/admin(\/.*)?$/);
+  if (localeAdminMatch) {
+    const forwardedHost =
+      request.headers.get("x-forwarded-host") || request.headers.get("host");
+    const forwardedProto = request.headers.get("x-forwarded-proto") || "https";
+    const publicOrigin =
+      forwardedHost &&
+      !forwardedHost.startsWith("127.0.0.1") &&
+      !forwardedHost.startsWith("localhost")
+        ? `${forwardedProto}://${forwardedHost}`
+        : process.env.NEXT_PUBLIC_APP_URL || request.nextUrl.origin;
+    const sub = localeAdminMatch[2] || "";
+    return NextResponse.redirect(
+      new URL(`/admin${sub}${request.nextUrl.search}`, publicOrigin)
+    );
   }
 
   const pathnameHasLocale = LOCALES.some(

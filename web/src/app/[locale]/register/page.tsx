@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getDictionary } from "@/i18n";
 import { isValidLocale } from "@/i18n/config";
-import { getServerToken } from "@/lib/server-api";
+import { getServerToken, serverApiFetch } from "@/lib/server-api";
 import { AuthForm } from "@/components/auth/AuthForm";
-import type { Locale } from "@/types";
+import type { Locale, OAuthProvidersMap } from "@/types";
 
 export const dynamic = "force-dynamic";
 
@@ -45,10 +45,24 @@ export default async function RegisterPage({
     redirect(`/${safeLocale}/app`);
   }
 
+  const providersRes = await serverApiFetch<OAuthProvidersMap>(
+    "/auth/oauth/providers",
+    { requireAuth: false }
+  );
+  const oauthProviders: OAuthProvidersMap = providersRes.data ?? {
+    google: false,
+    github: false,
+  };
+
   const dict = getDictionary(safeLocale);
   return (
     <Suspense fallback={null}>
-      <AuthForm mode="register" locale={safeLocale} dict={dict} />
+      <AuthForm
+        mode="register"
+        locale={safeLocale}
+        dict={dict}
+        oauthProviders={oauthProviders}
+      />
     </Suspense>
   );
 }

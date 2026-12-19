@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 
 uses(RefreshDatabase::class);
 
@@ -185,4 +186,104 @@ test('profile preferences can be partially updated, retrieved, and validated', f
         ],
     ])->assertStatus(422)
         ->assertJsonValidationErrors(['preferences.palette', 'preferences.custom_color']);
+});
+
+test('oauth providers, mocked google/github auth, linking, lockout guard, and passwordless flows', function () {
+    config()->set('services.google.client_id', 'google-test-id');
+    config()->set('services.google.client_secret', 'google-test-secret');
+    config()->set('services.google.redirect', 'https://task-manager.lukabuts.site/api/auth/oauth/google/callback');
+    config()->set('services.github.client_id', 'github-test-id');
+    config()->set('services.github.client_secret', 'github-test-secret');
+    config()->set('services.github.redirect', 'https://task-manager.lukabuts.site/api/auth/oauth/github/callback');
+
+    $this->getJson('/api/v1/auth/oauth/providers')
+        ->assertOk()
+        ->assertJson(['google' => true, 'github' => true]);
+
+    $gUrl = $this->getJson('/api/v1/auth/oauth/google/url?state=teststate1234567890&code_challenge=abc')
+        ->assertOk()
+        ->json('url');
+    expect($gUrl)->toContain('accounts.google.com');
+
+    $ghUrl = $this->getJson('/api/v1/auth/oauth/github/url?state=teststate1234567890')
+        ->assertOk()
+        ->json('url');
+    expect($ghUrl)->toContain('github.com/login/oauth/authorize');
+
+    Http::fake([
+        'https://oauth2.googleapis.com/token' => Http::response(['access_token' => 'g-access']),
+        'https://openidconnect.googleapis.com/v1/userinfo' => Http::response([
+            'sub' => 'google-uid-1',
+            'email' => 'oauth@example.com',
+            'email_verified' => true,
+            'name' => 'OAuth User',
+            'picture' => 'https://example.com/avatar.png',
+        ]),
+        'https://github.com/login/oauth/access_token' => Http::response(['access_token' => 'gh-access']),
+        'https://api.github.com/user' => Http::response([
+            'id' => 987654,
+            'login' => 'oauthgh',
+            'name' => 'OAuth GH',
+            'avatar_url' => 'https://avatars.githubusercontent.com/u/987654',
+        ]),
+        'https://api.github.com/user/emails' => Http::response([
+            ['email' => 'oauth@example.com', 'verified' => true, 'primary' => true],
+        ]),
+    ]);
+
+    // First sign-in via Google creates passwordless user
+    $googleRes = $this->postJson('/api/v1/auth/oauth/google/callback', [
+        'code' => 'google-code',
+        'code_verifier' => 'verifier',
+        'locale' => 'en',
+    ])->assertOk();
+
+    $token = $googleRes->json('token');
+    expect($googleRes->json('user.has_password'))->toBeFalse();
+    expect($googleRes->json('user.social_accounts'))->toHaveCount(1);
+
+    // Cannot unlink last authentication method
+    $this->withToken($token)->deleteJson('/api/v1/auth/oauth/google')
+        ->assertStatus(422)
+        ->assertJsonPath('code', 'last_auth_method');
+
+    // Verified email from GitHub auto-links to existing account
+    $ghRes = $this->postJson('/api/v1/auth/oauth/github/callback', [
+        'code' => 'github-code',
+    ])->assertOk();
+    expect($ghRes->json('user.id'))->toBe($googleRes->json('user.id'));
+    expect($ghRes->json('user.social_accounts'))->toHaveCount(2);
+
+    // Can now unlink Google because GitHub remains connected
+    $this->withToken($token)->deleteJson('/api/v1/auth/oauth/google')
+        ->assertOk()
+        ->assertJsonCount(1, 'user.social_accounts');
+
+    // OAuth-only user can set a password without current_password
+    $this->withToken($token)->putJson('/api/v1/profile/password', [
+        'password' => 'newsecret123',
+        'password_confirmation' => 'newsecret123',
+    ])->assertOk()
+        ->assertJsonPath('user.has_password', true);
+
+    // Separate passwordless user can delete account via confirm_email
+    Http::fake([
+        'https://oauth2.googleapis.com/token' => Http::response(['access_token' => 'g-access-2']),
+        'https://openidconnect.googleapis.com/v1/userinfo' => Http::response([
+            'sub' => 'google-uid-2',
+            'email' => 'delete-me@example.com',
+            'email_verified' => true,
+            'name' => 'Delete Me',
+        ]),
+    ]);
+    $delRes = $this->postJson('/api/v1/auth/oauth/google/callback', ['code' => 'c2'])->assertOk();
+    $delToken = $delRes->json('token');
+
+    $this->withToken($delToken)->deleteJson('/api/v1/profile', [
+        'confirm_email' => 'wrong@example.com',
+    ])->assertStatus(422);
+
+    $this->withToken($delToken)->deleteJson('/api/v1/profile', [
+        'confirm_email' => 'delete-me@example.com',
+    ])->assertOk();
 });

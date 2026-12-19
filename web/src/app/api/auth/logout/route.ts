@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { TOKEN_COOKIE } from "@/i18n/config";
-import { LARAVEL_API_URL } from "@/lib/server-api";
+import { getClientForwardHeaders, LARAVEL_API_URL } from "@/lib/server-api";
 
 export async function POST(request: NextRequest) {
   const token = request.cookies.get(TOKEN_COOKIE)?.value;
@@ -12,6 +12,7 @@ export async function POST(request: NextRequest) {
         headers: {
           Accept: "application/json",
           Authorization: `Bearer ${token}`,
+          ...getClientForwardHeaders(request.headers),
         },
       });
     } catch {

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { LOCALE_COOKIE, TOKEN_COOKIE } from "@/i18n/config";
-import { LARAVEL_API_URL } from "@/lib/server-api";
+import { getClientForwardHeaders, LARAVEL_API_URL } from "@/lib/server-api";
 
 export async function POST(request: NextRequest) {
   try {
@@ -10,6 +10,7 @@ export async function POST(request: NextRequest) {
       headers: {
         Accept: "application/json",
         "Content-Type": "application/json",
+        ...getClientForwardHeaders(request.headers),
       },
       body: JSON.stringify(body),
     });

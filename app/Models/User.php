@@ -45,9 +45,20 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'suspended_at' => 'datetime',
             'password' => 'hashed',
             'preferences' => 'array',
         ];
+    }
+
+    public function isSuspended(): bool
+    {
+        return $this->suspended_at !== null;
+    }
+
+    public function isAdminAccount(): bool
+    {
+        return \App\Support\AdminAccess::isAdminEmail($this->email);
     }
 
     public function resolvedPreferences(): array
@@ -83,6 +94,16 @@ class User extends Authenticatable
     public function labels(): HasMany
     {
         return $this->hasMany(Label::class);
+    }
+
+    public function socialAccounts(): HasMany
+    {
+        return $this->hasMany(SocialAccount::class);
+    }
+
+    public function hasPassword(): bool
+    {
+        return !empty($this->password);
     }
 
     public function pendingInvitations(): HasMany

@@ -7,25 +7,35 @@ import { ArrowLeft, Check, Eye, EyeOff, Loader2 } from "lucide-react";
 import { apiFetch, ApiError } from "@/lib/client-api";
 import { getBadgeTextColor } from "@/lib/utils";
 import { BrandLogo } from "@/components/ui/BrandLogo";
+import { OAuthButtons } from "@/components/auth/OAuthButtons";
 import { LanguageSwitcher } from "@/components/ui/LanguageSwitcher";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { PriorityIcon, StatusIcon } from "@/components/ui/TaskGlyphs";
-import type { Locale } from "@/types";
+import type { Locale, OAuthProvidersMap } from "@/types";
 import type { Dictionary } from "@/i18n";
 
 export function AuthForm({
   mode,
   locale,
   dict,
+  oauthProviders,
 }: {
   mode: "login" | "register";
   locale: Locale;
   dict: Dictionary;
+  oauthProviders?: OAuthProvidersMap;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextUrl = searchParams.get("next");
+  const oauthErrorCode = searchParams.get("oauth_error");
   const uid = useId();
+
+  const initialOAuthError = oauthErrorCode
+    ? dict.auth.oauthErrors[
+        oauthErrorCode as keyof typeof dict.auth.oauthErrors
+      ] || dict.auth.oauthErrors.auth_failed
+    : null;
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -34,7 +44,7 @@ export function AuthForm({
   const [showPw, setShowPw] = useState(false);
   const [showConfirmPw, setShowConfirmPw] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialOAuthError);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -218,6 +228,13 @@ export function AuthForm({
               {error}
             </div>
           )}
+
+          <OAuthButtons
+            providers={oauthProviders}
+            locale={locale}
+            nextUrl={nextUrl}
+            dict={dict}
+          />
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             {mode === "register" && (

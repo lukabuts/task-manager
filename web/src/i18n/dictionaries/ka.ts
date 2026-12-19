@@ -172,6 +172,24 @@ const ka: Dictionary = {
       "გუნდური ჯგუფები როლებზე დაფუძნებული წვდომით",
       "დეტალური აღწერა, ქვედავალებები, კომენტარები და ისტორია",
     ],
+    continueWithGoogle: "გაგრძელება Google-ით",
+    continueWithGithub: "გაგრძელება GitHub-ით",
+    orContinueWithEmail: "ან გააგრძელეთ ელფოსტით",
+    redirectingProvider: "გადამისამართება...",
+    oauthErrors: {
+      cancelled: "ავტორიზაცია გაუქმდა.",
+      invalid_state: "უსაფრთხოების შემოწმება ვერ მოხერხდა. სცადეთ თავიდან.",
+      email_unverified:
+        "თქვენს პროვაიდერის ანგარიშზე ელფოსტა დადასტურებული უნდა იყოს.",
+      account_in_use:
+        "ეს ანგარიში უკვე მიბმულია ორგანიზატორის სხვა მომხმარებელზე.",
+      provider_already_linked:
+        "ამ პროვაიდერის სხვა ანგარიში უკვე დაკავშირებულია.",
+      provider_unavailable:
+        "ავტორიზაციის ეს პროვაიდერი ამჟამად მიუწვდომელია.",
+      auth_failed: "ავტორიზაცია ვერ დასრულდა. გთხოვთ სცადოთ თავიდან.",
+      link_failed: "ანგარიშის დაკავშირება ვერ მოხერხდა. სცადეთ თავიდან.",
+    },
   },
   status: {
     backlog: "ბექლოგი",
@@ -572,6 +590,23 @@ const ka: Dictionary = {
     dangerDesc: "ანგარიშის წაშლის შემდეგ თქვენი პირადი დავალებები და მონაცემები აღარ აღდგება.",
     deleteAccountBtn: "ანგარიშის წაშლა",
     enterPasswordDelete: "დასადასტურებლად შეიყვანეთ პაროლი",
+    connectedAccountsTitle: "დაკავშირებული ანგარიშები",
+    connectedAccountsDesc:
+      "უფრო სწრაფი შესვლისთვის დააკავშირეთ Google ან GitHub ანგარიში.",
+    connectProvider: "დაკავშირება",
+    disconnectProvider: "გათიშვა",
+    connectedAs: "დაკავშირებულია:",
+    notConnected: "არ არის დაკავშირებული",
+    connectedSuccess: "ანგარიში წარმატებით დაკავშირდა.",
+    disconnectedSuccess: "ანგარიში გათიშულია.",
+    lastAuthMethodHint:
+      "ერთადერთი შესვლის მეთოდის გასათიშად ჯერ დააყენეთ პაროლი ან დააკავშირეთ სხვა პროვაიდერი.",
+    setPasswordTitle: "პაროლის დაყენება",
+    setPasswordDesc:
+      "ამჟამად პროვაიდერით შედიხართ. დააყენეთ პაროლი, რათა ელფოსტითაც შეძლოთ შესვლა.",
+    setPasswordBtn: "პაროლის დაყენება",
+    enterEmailDelete: "დასადასტურებლად ჩაწერეთ თქვენი ელფოსტა",
+    deleteEmailMismatch: "ელფოსტა არ ემთხვევა თქვენს ანგარიშს.",
   },
   command: {
     placeholder: "ჩაწერეთ ბრძანება ან მოძებნეთ ჯგუფები...",

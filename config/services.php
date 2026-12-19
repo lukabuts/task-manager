@@ -35,4 +35,28 @@ return [
         ],
     ],
 
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'redirect' => env(
+            'GOOGLE_REDIRECT_URI',
+            rtrim((string) env('APP_URL', 'https://task-manager.lukabuts.site'), '/') . '/api/auth/oauth/google/callback'
+        ),
+    ],
+
+    'github' => [
+        'client_id' => env('GITHUB_CLIENT_ID'),
+        'client_secret' => env('GITHUB_CLIENT_SECRET'),
+        'redirect' => env(
+            'GITHUB_REDIRECT_URI',
+            rtrim((string) env('APP_URL', 'https://task-manager.lukabuts.site'), '/') . '/api/auth/oauth/github/callback'
+        ),
+    ],
+
+    'admin' => [
+        'email' => strtolower(trim((string) env('ADMIN_EMAIL', 'butskhrikidzeluka0@gmail.com'))),
+        'google_sub' => trim((string) env('ADMIN_GOOGLE_SUB', '')),
+        'github_id' => trim((string) env('ADMIN_GITHUB_ID', '')),
+    ],
+
 ];

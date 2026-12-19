@@ -1,5 +1,20 @@
 export type Locale = "en" | "ka";
 
+export type OAuthProvider = "google" | "github";
+
+export interface OAuthProvidersMap {
+  google: boolean;
+  github: boolean;
+}
+
+export interface SocialAccountInfo {
+  provider: OAuthProvider;
+  email: string | null;
+  name: string | null;
+  avatar: string | null;
+  connected_at?: string;
+}
+
 export type ThemeMode = "light" | "dark" | "system";
 
 export type ColorPaletteId =
@@ -60,6 +75,10 @@ export interface User {
   theme: ThemeMode;
   preferences?: AppearancePreferences;
   photo: string | null;
+  is_admin?: boolean;
+  suspended_at?: string | null;
+  has_password?: boolean;
+  social_accounts?: SocialAccountInfo[];
   role?: GroupRole;
   joined_at?: string;
   created_at?: string;
@@ -187,4 +206,20 @@ export interface DashboardPayload {
   groups: GroupSummary[];
   pending_invitations: GroupInvitation[];
   recent_activity: TaskActivity[];
+}
+
+export interface PublicAppStatus {
+  maintenance_mode: { enabled: boolean; message: string };
+  public_signups: { enabled: boolean };
+  announcement_banner: { enabled: boolean; severity: "info" | "warning" | "critical"; text: string };
+  task_limits: { max_tasks_per_user: number; max_groups_per_user: number };
+  feature_flags: {
+    kanban_view: boolean;
+    calendar_view: boolean;
+    group_invitations: boolean;
+    public_oauth_google: boolean;
+    public_oauth_github: boolean;
+  };
+  allow_github_admin_login: boolean;
+  oauth_configured?: { google: boolean; github: boolean };
 }

@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getDictionary } from "@/i18n";
 import { isValidLocale } from "@/i18n/config";
-import { getServerToken } from "@/lib/server-api";
+import { getServerToken, serverApiFetch } from "@/lib/server-api";
 import { AuthForm } from "@/components/auth/AuthForm";
-import type { Locale } from "@/types";
+import type { Locale, OAuthProvidersMap } from "@/types";
 
 export const dynamic = "force-dynamic";
 
@@ -42,13 +42,36 @@ export default async function LoginPage({
   const safeLocale: Locale = isValidLocale(locale) ? locale : "en";
   const token = await getServerToken();
   if (token) {
-    redirect(`/${safeLocale}/app`);
+    const meRes = await serverApiFetch<{
+      user: { is_admin?: boolean };
+      admin_oauth_active?: boolean;
+    }>("/auth/me");
+    if (meRes.ok && meRes.data?.user) {
+      if (meRes.data.user.is_admin && meRes.data.admin_oauth_active) {
+        redirect("/admin");
+      }
+      redirect(`/${safeLocale}/app`);
+    }
   }
+
+  const providersRes = await serverApiFetch<OAuthProvidersMap>(
+    "/auth/oauth/providers",
+    { requireAuth: false }
+  );
+  const oauthProviders: OAuthProvidersMap = providersRes.data ?? {
+    google: false,
+    github: false,
+  };
 
   const dict = getDictionary(safeLocale);
   return (
     <Suspense fallback={null}>
-      <AuthForm mode="login" locale={safeLocale} dict={dict} />
+      <AuthForm
+        mode="login"
+        locale={safeLocale}
+        dict={dict}
+        oauthProviders={oauthProviders}
+      />
     </Suspense>
   );
 }

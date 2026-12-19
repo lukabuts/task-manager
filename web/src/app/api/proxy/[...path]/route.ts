@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { TOKEN_COOKIE } from "@/i18n/config";
-import { LARAVEL_API_URL } from "@/lib/server-api";
+import { getClientForwardHeaders, LARAVEL_API_URL } from "@/lib/server-api";
 
 async function proxy(
   request: NextRequest,
@@ -17,6 +17,9 @@ async function proxy(
 
   const headers = new Headers();
   headers.set("Accept", "application/json");
+  for (const [k, v] of Object.entries(getClientForwardHeaders(request.headers))) {
+    headers.set(k, v);
+  }
   if (token) {
     headers.set("Authorization", `Bearer ${token}`);
   }
@@ -49,6 +52,10 @@ async function proxy(
     const responseText = await upstream.text();
     const resHeaders = new Headers();
     resHeaders.set("Content-Type", upstream.headers.get("content-type") || "application/json");
+    const contentDisposition = upstream.headers.get("content-disposition");
+    if (contentDisposition) {
+      resHeaders.set("Content-Disposition", contentDisposition);
+    }
 
     // If token expired/revoked on backend, clear cookie
     const nextRes = new NextResponse(responseText, {
