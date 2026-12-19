@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\CommentController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\GroupController;
 use App\Http\Controllers\Api\V1\InvitationController;
+use App\Http\Controllers\Api\V1\LegalController;
 use App\Http\Controllers\Api\V1\OAuthController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\SubtaskController;
@@ -34,6 +35,9 @@ Route::prefix('v1')->group(function () {
         return response()->json($status);
     });
 
+    // Public legal document versions & metadata
+    Route::get('/legal/versions', [LegalController::class, 'versions']);
+
     // Health check
     Route::get('/health', fn () => response()->json(['status' => 'ok', 'service' => 'organizer-api']));
 
@@ -41,6 +45,11 @@ Route::prefix('v1')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('/auth/logout', [AuthController::class, 'logout']);
         Route::get('/auth/me', [AuthController::class, 'me']);
+
+        // Legal consent & data-subject rights (available even during maintenance/re-consent)
+        Route::post('/legal/accept', [LegalController::class, 'accept']);
+        Route::get('/legal/consents', [LegalController::class, 'consents']);
+        Route::get('/legal/export', [LegalController::class, 'export']);
 
         // Workspace routes guarded by suspension & maintenance mode checks
         Route::middleware('app.available')->group(function () {

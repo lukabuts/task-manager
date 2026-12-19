@@ -30,6 +30,10 @@ class UserResource extends JsonResource
                     'connected_at' => $acc->created_at?->toISOString(),
                 ])->values()->all()
             ),
+            'legal' => $this->when(
+                $this->relationLoaded('socialAccounts'),
+                fn () => $this->legalStatus()
+            ),
             'role' => $this->whenPivotLoaded('group_members', fn () => $this->pivot->role),
             'joined_at' => $this->whenPivotLoaded('group_members', fn () => $this->pivot->joined_at),
             'created_at' => $this->created_at?->toISOString(),

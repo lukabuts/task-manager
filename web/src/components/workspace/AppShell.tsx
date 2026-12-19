@@ -363,6 +363,35 @@ export function AppShell({
             <LogOut className="size-4" />
           </button>
         </div>
+
+        <nav
+          aria-label={dict.legal.legalNavLabel}
+          className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 px-1 text-[10px] text-foreground-subtle"
+        >
+          <Link
+            href={`/${locale}/legal/privacy`}
+            onClick={() => setMobileOpen(false)}
+            className="hover:text-foreground"
+          >
+            {dict.footer.privacy}
+          </Link>
+          <span aria-hidden="true">·</span>
+          <Link
+            href={`/${locale}/legal/terms`}
+            onClick={() => setMobileOpen(false)}
+            className="hover:text-foreground"
+          >
+            {dict.footer.terms}
+          </Link>
+          <span aria-hidden="true">·</span>
+          <Link
+            href={`/${locale}/legal`}
+            onClick={() => setMobileOpen(false)}
+            className="hover:text-foreground"
+          >
+            {dict.footer.legalCenter}
+          </Link>
+        </nav>
       </div>
     </div>
   );

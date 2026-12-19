@@ -8,9 +8,11 @@ use App\Http\Resources\UserResource;
 use App\Models\AdminAuditLog;
 use App\Models\AppSetting;
 use App\Models\User;
+use App\Models\UserConsent;
 use App\Support\AdminAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
@@ -27,6 +29,11 @@ class AuthController extends Controller
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'confirmed', Password::defaults()],
             'locale' => ['sometimes', 'in:en,ka'],
+            'accept_terms' => ['required', 'accepted'],
+            'acknowledge_privacy' => ['required', 'accepted'],
+        ], [
+            'accept_terms.accepted' => 'You must agree to the Terms of Use and confirm you are at least 16 years old.',
+            'acknowledge_privacy.accepted' => 'You must acknowledge the Privacy Notice before creating an account.',
         ]);
 
         if (AdminAccess::isAdminEmail($validated['email'])) {
@@ -54,13 +61,24 @@ class AuthController extends Controller
             ], 403);
         }
 
-        $user = User::create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'password' => Hash::make($validated['password']),
-            'locale' => $validated['locale'] ?? 'en',
-            'theme' => 'system',
-        ]);
+        $user = DB::transaction(function () use ($validated, $request) {
+            $created = User::create([
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'password' => Hash::make($validated['password']),
+                'locale' => $validated['locale'] ?? 'en',
+                'theme' => 'system',
+            ]);
+
+            UserConsent::recordAcceptance(
+                $created,
+                $request,
+                'register',
+                $validated['locale'] ?? 'en'
+            );
+
+            return $created;
+        });
 
         $token = $user->createToken('web-session', ['user'])->plainTextToken;
         $user->load('socialAccounts');

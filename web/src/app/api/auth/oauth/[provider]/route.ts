@@ -42,6 +42,8 @@ export async function GET(
   const mode: "login" | "link" | "admin" =
     rawMode === "link" ? "link" : rawMode === "admin" ? "admin" : "login";
   const next = sanitizeNextPath(request.nextUrl.searchParams.get("next"));
+  const legalAccepted =
+    request.nextUrl.searchParams.get("legal_accepted") === "1";
 
   if (mode === "link" && !request.cookies.get(TOKEN_COOKIE)?.value) {
     return NextResponse.redirect(new URL(`/${locale}/login`, origin));
@@ -97,6 +99,7 @@ export async function GET(
       locale,
       next,
       codeVerifier,
+      legalAccepted,
     };
 
     const response = NextResponse.redirect(data.url);

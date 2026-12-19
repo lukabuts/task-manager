@@ -174,8 +174,7 @@ class ProfileController extends Controller
             }
         }
 
-        $user->tokens()->delete();
-        $user->delete();
+        $user->purgePersonalDataAndDelete();
 
         return response()->json(['ok' => true]);
     }

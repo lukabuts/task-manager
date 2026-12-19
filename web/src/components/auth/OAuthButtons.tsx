@@ -46,11 +46,17 @@ export function OAuthButtons({
   locale,
   nextUrl,
   dict,
+  requireConsent = false,
+  consentAccepted = false,
+  onConsentBlocked,
 }: {
   providers?: OAuthProvidersMap;
   locale: Locale;
   nextUrl?: string | null;
   dict: Dictionary;
+  requireConsent?: boolean;
+  consentAccepted?: boolean;
+  onConsentBlocked?: () => void;
 }) {
   const [pending, setPending] = useState<OAuthProvider | null>(null);
 
@@ -63,7 +69,22 @@ export function OAuthButtons({
     if (nextUrl && nextUrl.startsWith("/") && !nextUrl.startsWith("//")) {
       params.set("next", nextUrl);
     }
+    if (requireConsent && consentAccepted) {
+      params.set("legal_accepted", "1");
+    }
     return `/api/auth/oauth/${provider}?${params.toString()}`;
+  }
+
+  function handleClick(
+    e: React.MouseEvent<HTMLAnchorElement>,
+    provider: OAuthProvider
+  ) {
+    if (requireConsent && !consentAccepted) {
+      e.preventDefault();
+      onConsentBlocked?.();
+      return;
+    }
+    setPending(provider);
   }
 
   return (
@@ -72,7 +93,7 @@ export function OAuthButtons({
         {providers.google && (
           <a
             href={buildHref("google")}
-            onClick={() => setPending("google")}
+            onClick={(e) => handleClick(e, "google")}
             aria-disabled={pending !== null}
             className="btn btn-secondary btn-lg w-full justify-center gap-2.5"
           >
@@ -92,7 +113,7 @@ export function OAuthButtons({
         {providers.github && (
           <a
             href={buildHref("github")}
-            onClick={() => setPending("github")}
+            onClick={(e) => handleClick(e, "github")}
             aria-disabled={pending !== null}
             className="btn btn-secondary btn-lg w-full justify-center gap-2.5"
           >

@@ -16,6 +16,10 @@ import {
   normalizeAppearance,
   THEME_STORAGE_KEY,
 } from "@/lib/appearance";
+import {
+  isOptionalStorageAllowed,
+  STORAGE_CONSENT_EVENT,
+} from "@/lib/legal/config";
 import type { AppearancePreferences, ThemeMode, User } from "@/types";
 
 interface ThemeContextValue {
@@ -49,7 +53,9 @@ function resolveIsDark(mode: ThemeMode): boolean {
 }
 
 function readStoredAppearance(): AppearancePreferences {
-  if (typeof window === "undefined") return { ...DEFAULT_APPEARANCE };
+  if (typeof window === "undefined" || !isOptionalStorageAllowed()) {
+    return { ...DEFAULT_APPEARANCE };
+  }
   try {
     const raw = localStorage.getItem(APPEARANCE_STORAGE_KEY);
     if (!raw) return { ...DEFAULT_APPEARANCE };
@@ -80,8 +86,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
-    const storedTheme =
-      (localStorage.getItem(THEME_STORAGE_KEY) as ThemeMode) || "system";
+    const allowed = isOptionalStorageAllowed();
+    const storedTheme = allowed
+      ? (localStorage.getItem(THEME_STORAGE_KEY) as ThemeMode) || "system"
+      : "system";
     const safeTheme: ThemeMode =
       storedTheme === "light" ||
       storedTheme === "dark" ||
@@ -98,14 +106,29 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const listener = () => {
-      const current =
-        (localStorage.getItem(THEME_STORAGE_KEY) as ThemeMode) || "system";
+      const current = isOptionalStorageAllowed()
+        ? (localStorage.getItem(THEME_STORAGE_KEY) as ThemeMode) || "system"
+        : "system";
       if (current === "system") {
         applyThemeAndAppearance("system", appearanceRef.current);
       }
     };
+    const onConsentChange = () => {
+      if (!isOptionalStorageAllowed()) {
+        try {
+          localStorage.removeItem(THEME_STORAGE_KEY);
+          localStorage.removeItem(APPEARANCE_STORAGE_KEY);
+        } catch {
+          // ignore
+        }
+      }
+    };
     media.addEventListener("change", listener);
-    return () => media.removeEventListener("change", listener);
+    window.addEventListener(STORAGE_CONSENT_EVENT, onConsentChange);
+    return () => {
+      media.removeEventListener("change", listener);
+      window.removeEventListener(STORAGE_CONSENT_EVENT, onConsentChange);
+    };
   }, [applyThemeAndAppearance]);
 
   useEffect(() => {
@@ -116,10 +139,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const setTheme = useCallback(
     (next: ThemeMode) => {
       setThemeState(next);
-      try {
-        localStorage.setItem(THEME_STORAGE_KEY, next);
-      } catch {
-        // ignore
+      if (isOptionalStorageAllowed()) {
+        try {
+          localStorage.setItem(THEME_STORAGE_KEY, next);
+        } catch {
+          // ignore
+        }
       }
       applyThemeAndAppearance(next, appearanceRef.current);
     },
@@ -140,10 +165,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       });
       appearanceRef.current = next;
       setAppearanceState(next);
-      try {
-        localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // ignore
+      if (isOptionalStorageAllowed()) {
+        try {
+          localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify(next));
+        } catch {
+          // ignore
+        }
       }
       const isDark = document.documentElement.classList.contains("dark");
       applyAppearanceToDocument(next, isDark);
@@ -156,10 +183,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const next = { ...DEFAULT_APPEARANCE };
     appearanceRef.current = next;
     setAppearanceState(next);
-    try {
-      localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // ignore
+    if (isOptionalStorageAllowed()) {
+      try {
+        localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
     }
     const isDark = document.documentElement.classList.contains("dark");
     applyAppearanceToDocument(next, isDark);
@@ -183,14 +212,16 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setThemeState(safeTheme);
       setAppearanceState(nextAppearance);
 
-      try {
-        localStorage.setItem(THEME_STORAGE_KEY, safeTheme);
-        localStorage.setItem(
-          APPEARANCE_STORAGE_KEY,
-          JSON.stringify(nextAppearance)
-        );
-      } catch {
-        // ignore
+      if (isOptionalStorageAllowed()) {
+        try {
+          localStorage.setItem(THEME_STORAGE_KEY, safeTheme);
+          localStorage.setItem(
+            APPEARANCE_STORAGE_KEY,
+            JSON.stringify(nextAppearance)
+          );
+        } catch {
+          // ignore
+        }
       }
 
       applyThemeAndAppearance(safeTheme, nextAppearance);

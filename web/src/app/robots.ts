@@ -8,7 +8,17 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: ["/", "/en", "/ka", "/en/login", "/ka/login", "/en/register", "/ka/register"],
+        allow: [
+          "/",
+          "/en",
+          "/ka",
+          "/en/login",
+          "/ka/login",
+          "/en/register",
+          "/ka/register",
+          "/en/legal",
+          "/ka/legal",
+        ],
         disallow: ["/api/", "/admin", "/admin/", "/en/app/", "/ka/app/", "/en/invite/", "/ka/invite/"],
       },
     ],

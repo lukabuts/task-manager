@@ -8,6 +8,7 @@ use App\Models\AdminAuditLog;
 use App\Models\AppSetting;
 use App\Models\SocialAccount;
 use App\Models\User;
+use App\Models\UserConsent;
 use App\Support\AdminAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -98,6 +99,7 @@ class OAuthController extends Controller
             'code_verifier' => ['nullable', 'string', 'max:256'],
             'locale' => ['sometimes', 'in:en,ka'],
             'intent' => ['sometimes', 'in:login,admin'],
+            'legal_accepted' => ['sometimes', 'boolean'],
         ]);
 
         $intent = $validated['intent'] ?? 'login';
@@ -234,7 +236,7 @@ class OAuthController extends Controller
                     $user->save();
                 }
 
-                return ['user' => $user];
+                return ['user' => $user, 'is_new' => false];
             }
 
             $user = User::where('email', $profile['email'])->first();
@@ -270,7 +272,7 @@ class OAuthController extends Controller
                     $user->save();
                 }
 
-                return ['user' => $user];
+                return ['user' => $user, 'is_new' => false];
             }
 
             $displayName = $profile['name'] !== ''
@@ -296,7 +298,7 @@ class OAuthController extends Controller
                 'provider_avatar' => $profile['avatar'],
             ]);
 
-            return ['user' => $user];
+            return ['user' => $user, 'is_new' => true];
         });
 
         if (isset($outcome['error'])) {
@@ -308,6 +310,9 @@ class OAuthController extends Controller
 
         /** @var User $user */
         $user = $outcome['user'];
+        if (!empty($outcome['is_new']) && !empty($validated['legal_accepted'])) {
+            UserConsent::recordAcceptance($user, $request, 'oauth_register', $locale);
+        }
         if ($isAdmin) {
             if ($user->password !== null) {
                 $user->password = null;

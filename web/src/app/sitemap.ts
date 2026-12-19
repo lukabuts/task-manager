@@ -4,7 +4,16 @@ import { LOCALES } from "@/i18n/config";
 const baseUrl =
   process.env.NEXT_PUBLIC_APP_URL || "https://task-manager.lukabuts.site";
 
-const publicRoutes = ["", "/login", "/register"];
+const publicRoutes = [
+  "",
+  "/login",
+  "/register",
+  "/legal",
+  "/legal/privacy",
+  "/legal/terms",
+  "/legal/cookies",
+  "/legal/data-protection",
+];
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const entries: MetadataRoute.Sitemap = [];

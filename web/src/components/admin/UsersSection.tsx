@@ -39,6 +39,11 @@ interface UserDetailPayload {
     suspended_reason: string | null;
     social_accounts: Array<{ provider: string; email: string | null; connected_at: string | null }>;
     tokens_count: number;
+    legal?: {
+      accepted: boolean;
+      terms_version: string | null;
+      accepted_at: string | null;
+    };
     created_at: string | null;
   };
   groups: Array<{ id: number; name: string; key: string; color: string; role: string; is_archived: boolean }>;
@@ -285,7 +290,20 @@ export function UsersSection() {
               </Pill>
               <Pill tone="neutral">{detail.user.locale.toUpperCase()}</Pill>
               <Pill tone="neutral">{detail.user.tokens_count} active token(s)</Pill>
+              {detail.user.legal && (
+                <Pill tone={detail.user.legal.accepted ? "emerald" : "amber"}>
+                  {detail.user.legal.accepted
+                    ? `Legal v${detail.user.legal.terms_version ?? "1.0.0"}`
+                    : "Legal pending"}
+                </Pill>
+              )}
             </div>
+
+            {detail.user.legal?.accepted_at && (
+              <p className="text-[11px] text-foreground-subtle">
+                Legal consent accepted: {fmtRelative(detail.user.legal.accepted_at)}
+              </p>
+            )}
 
             {detail.user.suspended_reason && (
               <div className="alert-error text-xs">

@@ -313,6 +313,7 @@ class AdminController extends Controller
                     'connected_at' => $s->created_at?->toISOString(),
                 ])->values()->all(),
                 'tokens_count' => $user->tokens()->count(),
+                'legal' => $user->legalStatus(),
                 'created_at' => $user->created_at?->toISOString(),
             ],
             'groups' => $user->groups->map(fn (Group $g) => [
@@ -413,8 +414,7 @@ class AdminController extends Controller
 
         $email = $user->email;
         $id = $user->id;
-        $user->tokens()->delete();
-        $user->delete();
+        $user->purgePersonalDataAndDelete();
 
         AdminAuditLog::record(
             $this->actor($request),

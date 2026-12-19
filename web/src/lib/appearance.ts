@@ -1,3 +1,4 @@
+import { isOptionalStorageAllowed } from "@/lib/legal/config";
 import type {
   AppearancePreferences,
   ColorPaletteId,
@@ -614,13 +615,21 @@ export function applyAppearanceToDocument(
       root.style.setProperty(key, value);
     }
 
-    try {
-      localStorage.setItem(
-        CUSTOM_VARS_STORAGE_KEY,
-        JSON.stringify({ light: lightVars, dark: darkVars })
-      );
-    } catch {
-      // ignore quota/private mode errors
+    if (isOptionalStorageAllowed()) {
+      try {
+        localStorage.setItem(
+          CUSTOM_VARS_STORAGE_KEY,
+          JSON.stringify({ light: lightVars, dark: darkVars })
+        );
+      } catch {
+        // ignore quota/private mode errors
+      }
+    } else {
+      try {
+        localStorage.removeItem(CUSTOM_VARS_STORAGE_KEY);
+      } catch {
+        // ignore
+      }
     }
   } else {
     try {

@@ -18,6 +18,7 @@ import { LanguageSwitcher } from "@/components/ui/LanguageSwitcher";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { InteractiveHeroPreview } from "@/components/landing/InteractiveHeroPreview";
 import { FaqSection } from "@/components/landing/FaqSection";
+import { CookieSettingsLink } from "@/components/legal/CookieSettingsLink";
 import type { Locale } from "@/types";
 
 export const dynamic = "force-dynamic";
@@ -344,29 +345,70 @@ export default async function LandingPage({
 
       {/* Footer */}
       <footer className="border-t bg-surface py-8">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 text-xs text-foreground-muted sm:flex-row sm:px-6">
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            <BrandLogo locale={safeLocale} href={`/${safeLocale}`} size="sm" />
-            <span className="hidden sm:inline" aria-hidden="true">
-              ·
-            </span>
-            <span>{dict.landing.footerCopy}</span>
+        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 text-xs text-foreground-muted sm:px-6">
+          <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <BrandLogo locale={safeLocale} href={`/${safeLocale}`} size="sm" />
+              <span className="hidden sm:inline" aria-hidden="true">
+                ·
+              </span>
+              <span>{dict.landing.footerCopy}</span>
+            </div>
+            <div className="flex items-center gap-4">
+              <Link
+                href={`/${safeLocale}/login`}
+                className="transition-colors hover:text-foreground"
+              >
+                {dict.nav.login}
+              </Link>
+              <Link
+                href={`/${safeLocale}/register`}
+                className="transition-colors hover:text-foreground"
+              >
+                {dict.nav.getStarted}
+              </Link>
+              <LanguageSwitcher locale={safeLocale} compact />
+            </div>
           </div>
-          <div className="flex items-center gap-4">
-            <Link
-              href={`/${safeLocale}/login`}
-              className="transition-colors hover:text-foreground"
-            >
-              {dict.nav.login}
-            </Link>
-            <Link
-              href={`/${safeLocale}/register`}
-              className="transition-colors hover:text-foreground"
-            >
-              {dict.nav.getStarted}
-            </Link>
-            <LanguageSwitcher locale={safeLocale} compact />
-          </div>
+
+          <nav
+            aria-label={dict.legal.legalNavLabel}
+            className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t pt-4 text-[11px] sm:justify-between"
+          >
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+              <Link
+                href={`/${safeLocale}/legal`}
+                className="transition-colors hover:text-foreground"
+              >
+                {dict.footer.legalCenter}
+              </Link>
+              <Link
+                href={`/${safeLocale}/legal/privacy`}
+                className="transition-colors hover:text-foreground"
+              >
+                {dict.footer.privacy}
+              </Link>
+              <Link
+                href={`/${safeLocale}/legal/terms`}
+                className="transition-colors hover:text-foreground"
+              >
+                {dict.footer.terms}
+              </Link>
+              <Link
+                href={`/${safeLocale}/legal/cookies`}
+                className="transition-colors hover:text-foreground"
+              >
+                {dict.footer.cookies}
+              </Link>
+              <Link
+                href={`/${safeLocale}/legal/data-protection`}
+                className="transition-colors hover:text-foreground"
+              >
+                {dict.footer.dataProtection}
+              </Link>
+            </div>
+            <CookieSettingsLink label={dict.cookies.footerTrigger} />
+          </nav>
         </div>
       </footer>
     </div>

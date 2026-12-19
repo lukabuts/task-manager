@@ -14,6 +14,9 @@ import {
 import { isValidLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
+import { StorageConsentProvider } from "@/components/providers/StorageConsentProvider";
+import { CookieNoticeBanner } from "@/components/legal/CookieNoticeBanner";
+import { CookiePreferencesModal } from "@/components/legal/CookiePreferencesModal";
 import { ToastProvider } from "@/components/ui/Toast";
 
 const inter = Inter({
@@ -137,7 +140,15 @@ const themeScript = `
 (function() {
   try {
     var root = document.documentElement;
-    var stored = localStorage.getItem('organizer_theme');
+    var allowPrefs = true;
+    var consentRaw = localStorage.getItem('organizer_storage_prefs');
+    if (consentRaw) {
+      var consentParsed = JSON.parse(consentRaw);
+      if (consentParsed && consentParsed.preferences === false) {
+        allowPrefs = false;
+      }
+    }
+    var stored = allowPrefs ? localStorage.getItem('organizer_theme') : null;
     var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
     var isDark = stored === 'dark' || ((!stored || stored === 'system') && prefersDark);
     if (isDark) {
@@ -146,7 +157,7 @@ const themeScript = `
       root.classList.remove('dark');
     }
 
-    var rawApp = localStorage.getItem('organizer_appearance');
+    var rawApp = allowPrefs ? localStorage.getItem('organizer_appearance') : null;
     var app = rawApp ? JSON.parse(rawApp) : null;
     root.dataset.palette = (app && app.palette) || 'amber';
     root.dataset.surfaceTint = (app && app.surface_tint) || 'tinted';
@@ -155,7 +166,7 @@ const themeScript = `
     root.dataset.radius = (app && app.radius) || 'default';
     root.dataset.density = (app && app.density) || 'comfortable';
 
-    if (app && app.palette === 'custom') {
+    if (allowPrefs && app && app.palette === 'custom') {
       var rawVars = localStorage.getItem('organizer_custom_vars');
       if (rawVars) {
         var parsedVars = JSON.parse(rawVars);
@@ -184,6 +195,7 @@ export default async function LocaleLayout({
   if (!isValidLocale(locale)) {
     notFound();
   }
+  const dict = getDictionary(locale);
 
   return (
     <html
@@ -195,9 +207,15 @@ export default async function LocaleLayout({
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="min-h-dvh font-sans">
-        <ThemeProvider>
-          <ToastProvider>{children}</ToastProvider>
-        </ThemeProvider>
+        <StorageConsentProvider>
+          <ThemeProvider>
+            <ToastProvider>
+              {children}
+              <CookieNoticeBanner locale={locale} dict={dict} />
+              <CookiePreferencesModal locale={locale} dict={dict} />
+            </ToastProvider>
+          </ThemeProvider>
+        </StorageConsentProvider>
       </body>
     </html>
   );

@@ -193,6 +193,16 @@ export function InviteAcceptCard({
             </div>
           </div>
         )}
+
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t pt-4 text-[11px] text-foreground-subtle">
+          <Link href={`/${locale}/legal/privacy`} className="hover:text-foreground">
+            {dict.footer.privacy}
+          </Link>
+          <span aria-hidden="true">·</span>
+          <Link href={`/${locale}/legal/terms`} className="hover:text-foreground">
+            {dict.footer.terms}
+          </Link>
+        </div>
       </div>
     </div>
   );

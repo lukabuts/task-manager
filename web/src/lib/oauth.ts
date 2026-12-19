@@ -11,6 +11,7 @@ export interface OAuthStatePayload {
   locale: Locale;
   next: string | null;
   codeVerifier: string | null;
+  legalAccepted?: boolean;
 }
 
 export function isValidOAuthProvider(value: string): value is OAuthProvider {

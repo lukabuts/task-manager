@@ -14,6 +14,8 @@ test('full v1 api workflow: auth, groups, invitations, rbac, tasks, subtasks, co
         'password' => 'password123',
         'password_confirmation' => 'password123',
         'locale' => 'ka',
+        'accept_terms' => true,
+        'acknowledge_privacy' => true,
     ])->assertStatus(201);
 
     $ownerToken = $ownerRes->json('token');
@@ -26,6 +28,8 @@ test('full v1 api workflow: auth, groups, invitations, rbac, tasks, subtasks, co
         'password' => 'password123',
         'password_confirmation' => 'password123',
         'locale' => 'en',
+        'accept_terms' => true,
+        'acknowledge_privacy' => true,
     ])->assertStatus(201);
 
     $memberToken = $memberRes->json('token');
@@ -143,6 +147,8 @@ test('profile preferences can be partially updated, retrieved, and validated', f
         'email' => 'custom@example.com',
         'password' => 'password123',
         'password_confirmation' => 'password123',
+        'accept_terms' => true,
+        'acknowledge_privacy' => true,
     ])->assertStatus(201);
 
     $token = $registerRes->json('token');
@@ -286,4 +292,83 @@ test('oauth providers, mocked google/github auth, linking, lockout guard, and pa
     $this->withToken($delToken)->deleteJson('/api/v1/profile', [
         'confirm_email' => 'delete-me@example.com',
     ])->assertOk();
+});
+
+test('legal consent enforcement, audit history, reconsent, json export, and full data erasure', function () {
+    // Public versions endpoint
+    $this->getJson('/api/v1/legal/versions')
+        ->assertOk()
+        ->assertJsonPath('terms_version', '1.0.0')
+        ->assertJsonPath('min_age', 16);
+
+    // Registration rejected without explicit consent checkboxes
+    $this->postJson('/api/v1/auth/register', [
+        'name' => 'No Consent',
+        'email' => 'noconsent@example.com',
+        'password' => 'password123',
+        'password_confirmation' => 'password123',
+    ])->assertStatus(422)
+        ->assertJsonValidationErrors(['accept_terms', 'acknowledge_privacy']);
+
+    // Registration succeeds with both checkboxes accepted
+    $reg = $this->postJson('/api/v1/auth/register', [
+        'name' => 'Legal User',
+        'email' => 'legal@example.com',
+        'password' => 'password123',
+        'password_confirmation' => 'password123',
+        'locale' => 'en',
+        'accept_terms' => true,
+        'acknowledge_privacy' => true,
+    ])->assertStatus(201);
+
+    $token = $reg->json('token');
+    expect($reg->json('user.legal.accepted'))->toBeTrue();
+    expect($reg->json('user.legal.terms_version'))->toBe('1.0.0');
+
+    // Audit history contains 3 immutable entries
+    $consents = $this->withToken($token)->getJson('/api/v1/legal/consents')->assertOk();
+    expect($consents->json('history'))->toHaveCount(3);
+    $types = collect($consents->json('history'))->pluck('document_type')->all();
+    expect($types)->toContain('terms_of_service', 'privacy_notice', 'age_confirmation');
+
+    // Re-consent records a fresh set of audit entries
+    $this->withToken($token)->postJson('/api/v1/legal/accept', [
+        'accept_terms' => true,
+        'acknowledge_privacy' => true,
+        'source' => 'reconsent',
+        'locale' => 'ka',
+    ])->assertOk()->assertJsonPath('legal.accepted', true);
+
+    $consentsAfter = $this->withToken($token)->getJson('/api/v1/legal/consents')->assertOk();
+    expect($consentsAfter->json('history'))->toHaveCount(6);
+
+    // JSON data export excludes password hash and includes expected sections
+    $export = $this->withToken($token)->get('/api/v1/legal/export')->assertOk();
+    expect($export->headers->get('Content-Disposition'))->toContain('attachment; filename="organizer-personal-data-export-');
+    $data = $export->json();
+    expect($data)->toHaveKeys([
+        'export_metadata',
+        'account',
+        'legal_consents',
+        'connected_oauth_accounts',
+        'active_sessions',
+        'groups',
+        'group_invitations_sent',
+        'group_invitations_received',
+        'labels',
+        'tasks',
+        'comments',
+        'activities',
+    ]);
+    expect($data['account'])->not->toHaveKey('password');
+    expect($data['account']['email'])->toBe('legal@example.com');
+
+    // Full account deletion purges user and related consents/tokens
+    $userId = $reg->json('user.id');
+    $this->withToken($token)->deleteJson('/api/v1/profile', [
+        'password' => 'password123',
+    ])->assertOk();
+
+    expect(User::find($userId))->toBeNull();
+    expect(\App\Models\UserConsent::where('user_id', $userId)->count())->toBe(0);
 });

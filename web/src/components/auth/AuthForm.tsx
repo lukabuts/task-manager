@@ -11,6 +11,7 @@ import { OAuthButtons } from "@/components/auth/OAuthButtons";
 import { LanguageSwitcher } from "@/components/ui/LanguageSwitcher";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { PriorityIcon, StatusIcon } from "@/components/ui/TaskGlyphs";
+import { cn } from "@/lib/utils";
 import type { Locale, OAuthProvidersMap } from "@/types";
 import type { Dictionary } from "@/i18n";
 
@@ -43,8 +44,21 @@ export function AuthForm({
   const [passwordConfirmation, setPasswordConfirmation] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [showConfirmPw, setShowConfirmPw] = useState(false);
+  const [acceptTerms, setAcceptTerms] = useState(false);
+  const [acknowledgePrivacy, setAcknowledgePrivacy] = useState(false);
+  const [consentHighlight, setConsentHighlight] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(initialOAuthError);
+
+  const consentAccepted = acceptTerms && acknowledgePrivacy;
+
+  function handleConsentBlocked() {
+    setConsentHighlight(true);
+    setError(dict.auth.consentRequired);
+    document
+      .getElementById(`${uid}-legal-box`)
+      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -52,6 +66,12 @@ export function AuthForm({
 
     if (mode === "register" && password !== passwordConfirmation) {
       setError(dict.auth.passwordMismatch);
+      return;
+    }
+
+    if (mode === "register" && !consentAccepted) {
+      setConsentHighlight(true);
+      setError(dict.auth.consentRequired);
       return;
     }
 
@@ -71,6 +91,8 @@ export function AuthForm({
             password,
             password_confirmation: passwordConfirmation,
             locale,
+            accept_terms: true,
+            acknowledge_privacy: true,
           },
         });
       }
@@ -234,7 +256,17 @@ export function AuthForm({
             locale={locale}
             nextUrl={nextUrl}
             dict={dict}
+            requireConsent={mode === "register"}
+            consentAccepted={consentAccepted}
+            onConsentBlocked={handleConsentBlocked}
           />
+          {mode === "register" &&
+            (oauthProviders?.google || oauthProviders?.github) &&
+            !consentAccepted && (
+              <p className="mt-2 text-center text-[11px] text-foreground-subtle">
+                {dict.auth.oauthConsentHint}
+              </p>
+            )}
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             {mode === "register" && (
@@ -343,6 +375,76 @@ export function AuthForm({
               </div>
             )}
 
+            {mode === "register" && (
+              <div
+                id={`${uid}-legal-box`}
+                className={cn(
+                  "space-y-3 rounded-xl border bg-surface-subtle/60 p-3.5 transition-colors",
+                  consentHighlight && !consentAccepted
+                    ? "border-rose-400 bg-rose-50/40 dark:border-rose-700 dark:bg-rose-950/20"
+                    : "border-border"
+                )}
+              >
+                <label className="flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed text-foreground-muted">
+                  <input
+                    id={`${uid}-accept-terms`}
+                    type="checkbox"
+                    required
+                    checked={acceptTerms}
+                    onChange={(e) => {
+                      setAcceptTerms(e.target.checked);
+                      if (e.target.checked && acknowledgePrivacy) {
+                        setConsentHighlight(false);
+                        setError(null);
+                      }
+                    }}
+                    className="mt-0.5 size-4 shrink-0 cursor-pointer rounded accent-brand-500"
+                  />
+                  <span>
+                    {dict.auth.acceptTermsPrefix}{" "}
+                    <Link
+                      href={`/${locale}/legal/terms`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="link"
+                    >
+                      {dict.auth.termsLinkLabel}
+                    </Link>{" "}
+                    {dict.auth.acceptTermsSuffix}
+                  </span>
+                </label>
+
+                <label className="flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed text-foreground-muted">
+                  <input
+                    id={`${uid}-ack-privacy`}
+                    type="checkbox"
+                    required
+                    checked={acknowledgePrivacy}
+                    onChange={(e) => {
+                      setAcknowledgePrivacy(e.target.checked);
+                      if (acceptTerms && e.target.checked) {
+                        setConsentHighlight(false);
+                        setError(null);
+                      }
+                    }}
+                    className="mt-0.5 size-4 shrink-0 cursor-pointer rounded accent-brand-500"
+                  />
+                  <span>
+                    {dict.auth.acknowledgePrivacyPrefix}{" "}
+                    <Link
+                      href={`/${locale}/legal/privacy`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="link"
+                    >
+                      {dict.auth.privacyLinkLabel}
+                    </Link>{" "}
+                    {dict.auth.acknowledgePrivacySuffix}
+                  </span>
+                </label>
+              </div>
+            )}
+
             <button
               type="submit"
               disabled={loading}
@@ -357,6 +459,20 @@ export function AuthForm({
                 ? dict.auth.registering
                 : dict.auth.registerBtn}
             </button>
+
+            {mode === "login" && (
+              <p className="text-center text-[11px] leading-relaxed text-foreground-subtle">
+                {dict.auth.loginLegalNotePrefix}{" "}
+                <Link href={`/${locale}/legal/privacy`} className="underline hover:text-foreground">
+                  {dict.footer.privacy}
+                </Link>{" "}
+                {dict.auth.loginLegalNoteAnd}{" "}
+                <Link href={`/${locale}/legal/terms`} className="underline hover:text-foreground">
+                  {dict.footer.terms}
+                </Link>
+                .
+              </p>
+            )}
           </form>
 
           <p className="mt-6 text-center text-xs text-foreground-muted">
@@ -378,7 +494,26 @@ export function AuthForm({
           </p>
         </div>
 
-        <div className="h-4" />
+        <nav
+          aria-label={dict.legal.legalNavLabel}
+          className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-foreground-subtle"
+        >
+          <Link href={`/${locale}/legal`} className="hover:text-foreground">
+            {dict.footer.legalCenter}
+          </Link>
+          <span aria-hidden="true">·</span>
+          <Link href={`/${locale}/legal/privacy`} className="hover:text-foreground">
+            {dict.footer.privacy}
+          </Link>
+          <span aria-hidden="true">·</span>
+          <Link href={`/${locale}/legal/terms`} className="hover:text-foreground">
+            {dict.footer.terms}
+          </Link>
+          <span aria-hidden="true">·</span>
+          <Link href={`/${locale}/legal/cookies`} className="hover:text-foreground">
+            {dict.footer.cookies}
+          </Link>
+        </nav>
       </div>
     </div>
   );

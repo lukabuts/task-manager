@@ -58,6 +58,27 @@ export function middleware(request: NextRequest) {
     );
   }
 
+  // Redirect convenience legal paths to /{locale}/legal/{slug}
+  const legalShortMatch = pathname.match(
+    /^(?:\/(en|ka))?\/(privacy|terms|cookies|data-protection)\/?$/
+  );
+  if (legalShortMatch) {
+    const loc = legalShortMatch[1] || detectLocale(request);
+    const slug = legalShortMatch[2];
+    const forwardedHost =
+      request.headers.get("x-forwarded-host") || request.headers.get("host");
+    const forwardedProto = request.headers.get("x-forwarded-proto") || "https";
+    const publicOrigin =
+      forwardedHost &&
+      !forwardedHost.startsWith("127.0.0.1") &&
+      !forwardedHost.startsWith("localhost")
+        ? `${forwardedProto}://${forwardedHost}`
+        : process.env.NEXT_PUBLIC_APP_URL || request.nextUrl.origin;
+    return NextResponse.redirect(
+      new URL(`/${loc}/legal/${slug}${request.nextUrl.search}`, publicOrigin)
+    );
+  }
+
   const pathnameHasLocale = LOCALES.some(
     (locale) => pathname === `/${locale}` || pathname.startsWith(`/${locale}/`)
   );

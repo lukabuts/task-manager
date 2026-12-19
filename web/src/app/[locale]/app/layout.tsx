@@ -4,6 +4,7 @@ import { getDictionary } from "@/i18n";
 import { isValidLocale } from "@/i18n/config";
 import { serverApiFetch } from "@/lib/server-api";
 import { AppShell } from "@/components/workspace/AppShell";
+import { LegalConsentGate } from "@/components/legal/LegalConsentGate";
 import type { GroupSummary, Locale, PublicAppStatus, User } from "@/types";
 
 export const dynamic = "force-dynamic";
@@ -49,6 +50,17 @@ export default async function WorkspaceLayout({
   }
 
   const dict = getDictionary(safeLocale);
+
+  if (meRes.data.user.legal && !meRes.data.user.legal.accepted) {
+    return (
+      <LegalConsentGate
+        user={meRes.data.user}
+        locale={safeLocale}
+        dict={dict}
+      />
+    );
+  }
+
   const announcementBanner = meRes.data.app_status?.announcement_banner;
 
   return (

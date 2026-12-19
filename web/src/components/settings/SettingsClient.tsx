@@ -7,6 +7,7 @@ import {
   EyeOff,
   Loader2,
   Palette,
+  Scale,
   Shield,
   Trash2,
   Unlink,
@@ -16,6 +17,7 @@ import {
 import { apiFetch, ApiError } from "@/lib/client-api";
 import { GitHubIcon, GoogleIcon } from "@/components/auth/OAuthButtons";
 import { AppearanceStudio } from "@/components/settings/AppearanceStudio";
+import { PrivacyDataSection } from "@/components/settings/PrivacyDataSection";
 import { Avatar } from "@/components/ui/Avatar";
 import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/lib/utils";
@@ -27,10 +29,12 @@ import type {
 } from "@/types";
 import type { Dictionary } from "@/i18n";
 
-type SettingsTab = "personalization" | "profile" | "security";
+type SettingsTab = "personalization" | "profile" | "security" | "privacy";
 
 function parseTab(value: string | null): SettingsTab {
-  if (value === "profile" || value === "security") return value;
+  if (value === "profile" || value === "security" || value === "privacy") {
+    return value;
+  }
   return "personalization";
 }
 
@@ -63,7 +67,8 @@ export function SettingsClient({
     if (
       param === "personalization" ||
       param === "profile" ||
-      param === "security"
+      param === "security" ||
+      param === "privacy"
     ) {
       setActiveTab(param);
     }
@@ -319,6 +324,7 @@ export function SettingsClient({
     },
     { key: "profile", label: dict.settings.tabs.profile, icon: UserIcon },
     { key: "security", label: dict.settings.tabs.security, icon: Shield },
+    { key: "privacy", label: dict.settings.tabs.privacy, icon: Scale },
   ];
 
   const providerRows: Array<{
@@ -777,6 +783,18 @@ export function SettingsClient({
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {/* Privacy & Data Tab */}
+      {activeTab === "privacy" && (
+        <div role="tabpanel">
+          <PrivacyDataSection
+            user={user}
+            locale={locale}
+            dict={dict}
+            onGoToDelete={() => selectTab("security")}
+          />
         </div>
       )}
     </div>

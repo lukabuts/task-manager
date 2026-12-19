@@ -186,6 +186,7 @@ export async function GET(
           code_verifier: stored.codeVerifier,
           locale: fallbackLocale,
           intent: mode === "admin" ? "admin" : "login",
+          legal_accepted: stored.legalAccepted === true,
         }),
         cache: "no-store",
       }

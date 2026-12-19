@@ -67,6 +67,37 @@ export type TaskPriority = "low" | "medium" | "high" | "urgent";
 
 export type GroupRole = "owner" | "admin" | "member" | "viewer";
 
+export interface LegalStatus {
+  accepted: boolean;
+  terms_version: string | null;
+  privacy_version: string | null;
+  accepted_at: string | null;
+  current_terms_version: string;
+  current_privacy_version: string;
+  current_cookies_version: string;
+  current_data_protection_version: string;
+  effective_date: string;
+  min_age: number;
+}
+
+export interface UserConsentRecord {
+  id: number;
+  document_type: "terms_of_service" | "privacy_notice" | "age_confirmation" | string;
+  document_version: string;
+  action: "accepted" | "acknowledged" | string;
+  source: string;
+  locale: Locale | string;
+  created_at: string | null;
+}
+
+export interface StorageConsentPreferences {
+  version: string;
+  necessary: true;
+  preferences: boolean;
+  gpcDetected: boolean;
+  updatedAt: string;
+}
+
 export interface User {
   id: number;
   name: string;
@@ -79,6 +110,7 @@ export interface User {
   suspended_at?: string | null;
   has_password?: boolean;
   social_accounts?: SocialAccountInfo[];
+  legal?: LegalStatus;
   role?: GroupRole;
   joined_at?: string;
   created_at?: string;
