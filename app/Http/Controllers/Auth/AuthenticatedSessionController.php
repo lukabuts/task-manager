@@ -37,10 +37,10 @@ class AuthenticatedSessionController extends Controller
 
         $user = $request->user();
 
-        Mail::to($user->email)->queue(new LoginEmail([
-            'name' => $user->name,
-            'email' => $user->email,
-        ]));
+        // Mail::to($user->email)->queue(new LoginEmail([
+           //  'name' => $user->name,
+           //  'email' => $user->email,
+        // ]));
 
         return redirect()->intended(route('dashboard', absolute: false));
     }

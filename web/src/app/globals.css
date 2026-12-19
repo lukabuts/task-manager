@@ -1,0 +1,694 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 40 14% 97%;
+    --surface: 0 0% 100%;
+    --surface-subtle: 40 12% 95.5%;
+    --surface-elevated: 0 0% 100%;
+    --border: 36 10% 88%;
+    --border-strong: 36 8% 78%;
+    --foreground: 30 10% 11%;
+    --foreground-muted: 30 5% 38%;
+    --foreground-subtle: 30 4% 54%;
+
+    /* Default Palette: Organizer Amber */
+    --brand-50: 55 92% 95%;
+    --brand-100: 55 97% 88%;
+    --brand-200: 53 98% 77%;
+    --brand-300: 50 98% 64%;
+    --brand-400: 48 96% 53%;
+    --brand-500: 45 93% 47%;
+    --brand-600: 41 96% 40%;
+    --brand-700: 35 92% 33%;
+    --brand-800: 32 81% 29%;
+    --brand-900: 28 73% 26%;
+    --brand-950: 26 83% 14%;
+    --brand-foreground: 240 10% 4%;
+
+    /* Default Typography, Shape & Density */
+    --font-app-sans: var(--font-inter), var(--font-georgian), system-ui, -apple-system, "Segoe UI", sans-serif;
+    --radius-md: 0.375rem;
+    --radius-lg: 0.5rem;
+    --radius-xl: 0.75rem;
+    --radius-2xl: 1rem;
+    --btn-h: 2.25rem;
+    --btn-h-sm: 2rem;
+    --btn-h-lg: 2.75rem;
+    --input-h: 2.5rem;
+    --input-h-sm: 2rem;
+    --card-p: 1.25rem;
+    --card-p-sm: 1.5rem;
+
+    color-scheme: light;
+  }
+
+  .dark {
+    --background: 30 6% 7%;
+    --surface: 30 5% 9.5%;
+    --surface-subtle: 30 5% 13.5%;
+    --surface-elevated: 30 5% 12%;
+    --border: 30 5% 18%;
+    --border-strong: 30 5% 27%;
+    --foreground: 40 12% 94%;
+    --foreground-muted: 35 6% 66%;
+    --foreground-subtle: 35 4% 50%;
+    color-scheme: dark;
+  }
+
+  /* =========================================================
+     Curated Material You (Pixel-Inspired) Color Palettes
+     ========================================================= */
+
+  /* 1. Pixel Blue */
+  :root[data-palette="pixel_blue"] {
+    --brand-50: 214 95% 96%;
+    --brand-100: 214 92% 91%;
+    --brand-200: 214 88% 82%;
+    --brand-300: 214 84% 58%;
+    --brand-400: 214 82% 50%;
+    --brand-500: 214 84% 43%;
+    --brand-600: 215 85% 38%;
+    --brand-700: 216 80% 33%;
+    --brand-800: 217 75% 26%;
+    --brand-900: 218 70% 21%;
+    --brand-950: 220 68% 12%;
+    --brand-foreground: 0 0% 100%;
+
+    --background: 216 42% 97%;
+    --surface: 216 50% 99.6%;
+    --surface-subtle: 215 36% 94%;
+    --surface-elevated: 0 0% 100%;
+    --border: 215 24% 87%;
+    --border-strong: 215 20% 76%;
+    --foreground: 216 24% 11%;
+    --foreground-muted: 215 12% 37%;
+    --foreground-subtle: 215 9% 52%;
+  }
+  .dark[data-palette="pixel_blue"] {
+    --brand-300: 217 92% 82%;
+    --brand-400: 217 89% 76%;
+    --brand-500: 216 86% 68%;
+    --brand-600: 215 82% 60%;
+    --brand-700: 214 78% 50%;
+    --brand-foreground: 216 58% 11%;
+
+    --background: 218 22% 7%;
+    --surface: 218 20% 9.8%;
+    --surface-subtle: 218 20% 14%;
+    --surface-elevated: 218 20% 12.5%;
+    --border: 218 18% 19%;
+    --border-strong: 218 16% 28%;
+    --foreground: 215 25% 94%;
+    --foreground-muted: 215 12% 67%;
+    --foreground-subtle: 215 9% 51%;
+  }
+
+  /* 2. Sage */
+  :root[data-palette="sage"] {
+    --brand-50: 155 46% 95%;
+    --brand-100: 155 42% 89%;
+    --brand-200: 156 40% 79%;
+    --brand-300: 157 42% 40%;
+    --brand-400: 157 46% 32%;
+    --brand-500: 157 48% 26%;
+    --brand-600: 158 50% 23%;
+    --brand-700: 159 50% 20%;
+    --brand-800: 160 46% 17%;
+    --brand-900: 161 44% 14%;
+    --brand-950: 162 48% 9%;
+    --brand-foreground: 0 0% 100%;
+
+    --background: 152 24% 96.5%;
+    --surface: 152 30% 99.5%;
+    --surface-subtle: 152 22% 93.5%;
+    --surface-elevated: 0 0% 100%;
+    --border: 152 16% 86%;
+    --border-strong: 152 14% 75%;
+    --foreground: 158 18% 11%;
+    --foreground-muted: 156 9% 36%;
+    --foreground-subtle: 155 7% 50%;
+  }
+  .dark[data-palette="sage"] {
+    --brand-300: 156 54% 74%;
+    --brand-400: 156 51% 66%;
+    --brand-500: 156 48% 57%;
+    --brand-600: 157 44% 48%;
+    --brand-700: 157 42% 38%;
+    --brand-foreground: 158 52% 9%;
+
+    --background: 158 18% 6.8%;
+    --surface: 158 16% 9.4%;
+    --surface-subtle: 158 16% 13.4%;
+    --surface-elevated: 158 16% 12%;
+    --border: 158 14% 18.5%;
+    --border-strong: 158 12% 27%;
+    --foreground: 152 18% 93%;
+    --foreground-muted: 152 10% 66%;
+    --foreground-subtle: 152 7% 50%;
+  }
+
+  /* 3. Lavender */
+  :root[data-palette="lavender"] {
+    --brand-50: 256 75% 96%;
+    --brand-100: 256 72% 92%;
+    --brand-200: 256 68% 84%;
+    --brand-300: 255 56% 62%;
+    --brand-400: 255 53% 54%;
+    --brand-500: 255 55% 47%;
+    --brand-600: 256 56% 42%;
+    --brand-700: 257 54% 35%;
+    --brand-800: 258 50% 28%;
+    --brand-900: 259 48% 22%;
+    --brand-950: 260 52% 13%;
+    --brand-foreground: 0 0% 100%;
+
+    --background: 256 32% 97%;
+    --surface: 256 40% 99.6%;
+    --surface-subtle: 256 28% 94%;
+    --surface-elevated: 0 0% 100%;
+    --border: 256 18% 87%;
+    --border-strong: 256 16% 76%;
+    --foreground: 258 20% 11%;
+    --foreground-muted: 257 10% 38%;
+    --foreground-subtle: 256 8% 53%;
+  }
+  .dark[data-palette="lavender"] {
+    --brand-300: 255 92% 86%;
+    --brand-400: 255 89% 80%;
+    --brand-500: 255 78% 72%;
+    --brand-600: 255 64% 62%;
+    --brand-700: 255 54% 52%;
+    --brand-foreground: 256 52% 12%;
+
+    --background: 258 20% 7%;
+    --surface: 258 18% 9.8%;
+    --surface-subtle: 258 18% 14%;
+    --surface-elevated: 258 18% 12.4%;
+    --border: 258 15% 19%;
+    --border-strong: 258 14% 28%;
+    --foreground: 256 24% 94%;
+    --foreground-muted: 256 12% 67%;
+    --foreground-subtle: 256 9% 51%;
+  }
+
+  /* 4. Terracotta */
+  :root[data-palette="terracotta"] {
+    --brand-50: 18 76% 96%;
+    --brand-100: 17 72% 90%;
+    --brand-200: 16 70% 82%;
+    --brand-300: 16 64% 50%;
+    --brand-400: 16 64% 43%;
+    --brand-500: 15 66% 37%;
+    --brand-600: 15 68% 33%;
+    --brand-700: 14 66% 28%;
+    --brand-800: 14 62% 23%;
+    --brand-900: 13 58% 19%;
+    --brand-950: 12 60% 11%;
+    --brand-foreground: 0 0% 100%;
+
+    --background: 22 36% 96.8%;
+    --surface: 24 44% 99.6%;
+    --surface-subtle: 22 28% 93.8%;
+    --surface-elevated: 0 0% 100%;
+    --border: 22 18% 86.5%;
+    --border-strong: 22 15% 76%;
+    --foreground: 18 22% 11%;
+    --foreground-muted: 18 10% 37%;
+    --foreground-subtle: 18 8% 52%;
+  }
+  .dark[data-palette="terracotta"] {
+    --brand-300: 16 88% 79%;
+    --brand-400: 16 84% 72%;
+    --brand-500: 16 76% 64%;
+    --brand-600: 16 66% 54%;
+    --brand-700: 15 60% 44%;
+    --brand-foreground: 16 54% 11%;
+
+    --background: 18 20% 7%;
+    --surface: 18 18% 9.8%;
+    --surface-subtle: 18 18% 14%;
+    --surface-elevated: 18 18% 12.4%;
+    --border: 18 14% 19%;
+    --border-strong: 18 12% 28%;
+    --foreground: 24 24% 94%;
+    --foreground-muted: 22 12% 67%;
+    --foreground-subtle: 22 9% 51%;
+  }
+
+  /* 5. Rose */
+  :root[data-palette="rose"] {
+    --brand-50: 342 82% 96%;
+    --brand-100: 342 78% 91%;
+    --brand-200: 342 74% 83%;
+    --brand-300: 341 62% 53%;
+    --brand-400: 341 62% 45%;
+    --brand-500: 341 65% 38%;
+    --brand-600: 341 66% 34%;
+    --brand-700: 341 66% 29%;
+    --brand-800: 342 62% 24%;
+    --brand-900: 342 58% 19%;
+    --brand-950: 342 62% 11%;
+    --brand-foreground: 0 0% 100%;
+
+    --background: 342 32% 97%;
+    --surface: 342 40% 99.6%;
+    --surface-subtle: 342 26% 94%;
+    --surface-elevated: 0 0% 100%;
+    --border: 342 18% 87%;
+    --border-strong: 342 15% 76%;
+    --foreground: 342 20% 11%;
+    --foreground-muted: 342 10% 38%;
+    --foreground-subtle: 342 8% 53%;
+  }
+  .dark[data-palette="rose"] {
+    --brand-300: 342 88% 83%;
+    --brand-400: 342 84% 77%;
+    --brand-500: 342 74% 68%;
+    --brand-600: 341 64% 58%;
+    --brand-700: 341 56% 48%;
+    --brand-foreground: 342 56% 11%;
+
+    --background: 342 18% 7%;
+    --surface: 342 16% 9.8%;
+    --surface-subtle: 342 16% 14%;
+    --surface-elevated: 342 16% 12.4%;
+    --border: 342 14% 19%;
+    --border-strong: 342 12% 28%;
+    --foreground: 342 20% 94%;
+    --foreground-muted: 342 11% 67%;
+    --foreground-subtle: 342 8% 51%;
+  }
+
+  /* 6. Terminal (Developer Teal) */
+  :root[data-palette="terminal"] {
+    --brand-50: 175 56% 95%;
+    --brand-100: 175 54% 88%;
+    --brand-200: 175 52% 76%;
+    --brand-300: 176 74% 34%;
+    --brand-400: 176 82% 27%;
+    --brand-500: 176 84% 22%;
+    --brand-600: 177 84% 19%;
+    --brand-700: 178 82% 17%;
+    --brand-800: 179 74% 14%;
+    --brand-900: 180 68% 12%;
+    --brand-950: 182 70% 7%;
+    --brand-foreground: 0 0% 100%;
+
+    --background: 178 24% 96.5%;
+    --surface: 178 30% 99.5%;
+    --surface-subtle: 178 22% 93.2%;
+    --surface-elevated: 0 0% 100%;
+    --border: 178 16% 85.5%;
+    --border-strong: 178 14% 74%;
+    --foreground: 182 24% 10%;
+    --foreground-muted: 180 12% 35%;
+    --foreground-subtle: 179 9% 50%;
+  }
+  .dark[data-palette="terminal"] {
+    --brand-300: 175 70% 68%;
+    --brand-400: 175 64% 58%;
+    --brand-500: 176 58% 49%;
+    --brand-600: 176 60% 40%;
+    --brand-700: 177 62% 32%;
+    --brand-foreground: 178 65% 8%;
+
+    --background: 182 24% 6%;
+    --surface: 182 22% 8.5%;
+    --surface-subtle: 182 22% 12.5%;
+    --surface-elevated: 182 22% 11%;
+    --border: 182 18% 17.5%;
+    --border-strong: 182 16% 26%;
+    --foreground: 175 20% 93%;
+    --foreground-muted: 176 12% 65%;
+    --foreground-subtle: 176 9% 49%;
+  }
+
+  /* 7. Monochrome (Ink & Paper) */
+  :root[data-palette="monochrome"] {
+    --brand-50: 0 0% 96%;
+    --brand-100: 0 0% 92%;
+    --brand-200: 0 0% 84%;
+    --brand-300: 240 5% 22%;
+    --brand-400: 240 6% 12%;
+    --brand-500: 240 6% 6%;
+    --brand-600: 240 6% 18%;
+    --brand-700: 240 5% 26%;
+    --brand-800: 240 5% 18%;
+    --brand-900: 240 6% 12%;
+    --brand-950: 240 8% 6%;
+    --brand-foreground: 0 0% 98%;
+
+    --background: 240 6% 97%;
+    --surface: 0 0% 100%;
+    --surface-subtle: 240 5% 94%;
+    --surface-elevated: 0 0% 100%;
+    --border: 240 5% 87%;
+    --border-strong: 240 5% 76%;
+    --foreground: 240 8% 10%;
+    --foreground-muted: 240 4% 38%;
+    --foreground-subtle: 240 3% 54%;
+  }
+  .dark[data-palette="monochrome"] {
+    --brand-300: 0 0% 100%;
+    --brand-400: 0 0% 94%;
+    --brand-500: 0 0% 84%;
+    --brand-600: 0 0% 74%;
+    --brand-700: 0 0% 62%;
+    --brand-foreground: 0 0% 8%;
+
+    --background: 240 5% 6.5%;
+    --surface: 240 4% 9.2%;
+    --surface-subtle: 240 4% 13.5%;
+    --surface-elevated: 240 4% 11.8%;
+    --border: 240 4% 18.5%;
+    --border-strong: 240 4% 27%;
+    --foreground: 0 0% 94%;
+    --foreground-muted: 0 0% 66%;
+    --foreground-subtle: 0 0% 50%;
+  }
+
+  /* =========================================================
+     Surface Tint Override: Clean Neutral (Paper / Charcoal)
+     MUST remain AFTER all [data-palette] blocks so it wins!
+     ========================================================= */
+  :root[data-palette][data-surface-tint="neutral"] {
+    --background: 0 0% 98%;
+    --surface: 0 0% 100%;
+    --surface-subtle: 0 0% 95%;
+    --surface-elevated: 0 0% 100%;
+    --border: 0 0% 88%;
+    --border-strong: 0 0% 78%;
+    --foreground: 0 0% 10%;
+    --foreground-muted: 0 0% 38%;
+    --foreground-subtle: 0 0% 54%;
+  }
+  .dark[data-palette][data-surface-tint="neutral"] {
+    --background: 0 0% 6.5%;
+    --surface: 0 0% 9.5%;
+    --surface-subtle: 0 0% 13.5%;
+    --surface-elevated: 0 0% 12%;
+    --border: 0 0% 18.5%;
+    --border-strong: 0 0% 27%;
+    --foreground: 0 0% 94%;
+    --foreground-muted: 0 0% 66%;
+    --foreground-subtle: 0 0% 50%;
+  }
+
+  /* =========================================================
+     Typography Families (Bilingual EN + KA Fallbacks)
+     ========================================================= */
+  :root[data-font="inter"] {
+    --font-app-sans: var(--font-inter), var(--font-georgian), system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  :root[data-font="jakarta"] {
+    --font-app-sans: var(--font-jakarta), var(--font-georgian), system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  :root[data-font="grotesk"] {
+    --font-app-sans: var(--font-grotesk), var(--font-georgian), system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  :root[data-font="plex"] {
+    --font-app-sans: var(--font-plex), var(--font-georgian), system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  :root[data-font="lora"] {
+    --font-app-sans: var(--font-lora), var(--font-georgian-serif), Georgia, "Times New Roman", serif;
+  }
+  :root[data-font="nunito"] {
+    --font-app-sans: var(--font-nunito), var(--font-georgian), system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  :root[data-font="mono"] {
+    --font-app-sans: var(--font-mono), var(--font-georgian), ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  :root[data-font="system"] {
+    --font-app-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", var(--font-georgian), sans-serif;
+  }
+
+  /* Font Scale */
+  html[data-font-scale="sm"] {
+    font-size: 93.75%;
+  }
+  html[data-font-scale="md"] {
+    font-size: 100%;
+  }
+  html[data-font-scale="lg"] {
+    font-size: 106.25%;
+  }
+
+  /* Corner Radius Shapes */
+  :root[data-radius="sharp"] {
+    --radius-md: 0.1875rem;
+    --radius-lg: 0.25rem;
+    --radius-xl: 0.375rem;
+    --radius-2xl: 0.5rem;
+  }
+  :root[data-radius="rounded"] {
+    --radius-md: 0.625rem;
+    --radius-lg: 0.875rem;
+    --radius-xl: 1.25rem;
+    --radius-2xl: 1.625rem;
+  }
+
+  /* Interface Density */
+  :root[data-density="compact"] {
+    --btn-h: 2rem;
+    --btn-h-sm: 1.75rem;
+    --btn-h-lg: 2.375rem;
+    --input-h: 2.125rem;
+    --input-h-sm: 1.75rem;
+    --card-p: 0.875rem;
+    --card-p-sm: 1.125rem;
+  }
+  :root[data-density="spacious"] {
+    --btn-h: 2.5rem;
+    --btn-h-sm: 2.125rem;
+    --btn-h-lg: 3rem;
+    --input-h: 2.75rem;
+    --input-h-sm: 2.25rem;
+    --card-p: 1.5rem;
+    --card-p-sm: 1.75rem;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+
+  html:not([data-font]) body,
+  html[data-font="inter"] body {
+    font-feature-settings: "cv11", "ss01";
+  }
+
+  ::selection {
+    @apply bg-brand-300/60 text-foreground;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-brand-500/70 ring-offset-2 ring-offset-surface;
+  }
+
+  input[type="search"]::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+  }
+
+  input[type="date"]::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.6;
+  }
+
+  .dark input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* Buttons */
+  .btn {
+    @apply inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3.5 text-sm font-medium transition-colors duration-150 disabled:pointer-events-none disabled:opacity-50;
+    height: var(--btn-h);
+  }
+  .btn-primary {
+    @apply bg-brand-400 text-brand-foreground shadow-xs hover:bg-brand-300 active:bg-brand-500;
+  }
+  .btn-dark {
+    @apply bg-foreground text-surface shadow-xs hover:opacity-90;
+  }
+  .btn-secondary {
+    @apply border bg-surface text-foreground shadow-xs hover:border-border-strong hover:bg-surface-subtle;
+  }
+  .btn-ghost {
+    @apply text-foreground-muted hover:bg-surface-subtle hover:text-foreground;
+  }
+  .btn-danger {
+    @apply bg-rose-600 text-white shadow-xs hover:bg-rose-700;
+  }
+  .btn-danger-ghost {
+    @apply text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40;
+  }
+  .btn-sm {
+    @apply gap-1.5 px-2.5 text-[13px];
+    height: var(--btn-h-sm);
+  }
+  .btn-lg {
+    @apply px-5 text-[15px];
+    height: var(--btn-h-lg);
+  }
+  .btn-icon {
+    @apply px-0;
+    width: var(--btn-h);
+    height: var(--btn-h);
+  }
+  .btn-icon.btn-sm {
+    @apply px-0;
+    width: var(--btn-h-sm);
+    height: var(--btn-h-sm);
+  }
+
+  /* Form controls */
+  .label {
+    @apply mb-1.5 block text-[13px] font-medium text-foreground;
+  }
+  .hint {
+    @apply mt-1.5 text-xs text-foreground-subtle;
+  }
+  .input {
+    @apply w-full rounded-lg border bg-surface px-3 text-sm text-foreground shadow-xs outline-none transition-[border-color,box-shadow] placeholder:text-foreground-subtle hover:border-border-strong focus:border-brand-500 focus:ring-[3px] focus:ring-brand-400/25 focus-visible:ring-offset-0 disabled:cursor-not-allowed disabled:opacity-60;
+    height: var(--input-h);
+  }
+  .input-sm {
+    @apply rounded-md px-2.5 text-[13px];
+    height: var(--input-h-sm);
+  }
+  .textarea {
+    @apply input h-auto py-2.5 leading-relaxed;
+  }
+  .select {
+    @apply input cursor-pointer appearance-none bg-no-repeat pr-8;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%238a857f' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 8 4 4 4-4'/%3E%3C/svg%3E");
+    background-position: right 0.55rem center;
+    background-size: 1rem;
+  }
+
+  /* Surfaces */
+  .card {
+    @apply rounded-xl border bg-surface shadow-card;
+  }
+  .kbd {
+    @apply inline-flex h-5 min-w-5 items-center justify-center rounded border border-b-2 bg-surface px-1 font-sans text-[11px] font-medium text-foreground-subtle;
+  }
+  .eyebrow {
+    @apply text-[13px] font-medium text-brand-700 dark:text-brand-400;
+  }
+  .section-title {
+    @apply text-[15px] font-semibold text-foreground;
+  }
+  .link {
+    @apply font-medium text-foreground underline decoration-border-strong underline-offset-4 transition-colors hover:decoration-foreground;
+  }
+
+  /* Alerts */
+  .alert-error {
+    @apply rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-[13px] text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200;
+  }
+  .alert-success {
+    @apply rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-[13px] text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200;
+  }
+}
+
+@layer utilities {
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--border-strong)) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background-color: hsl(var(--border-strong));
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+
+/* Rich text (Tiptap) */
+.tiptap-content {
+  @apply text-sm leading-relaxed text-foreground focus:outline-none;
+}
+.tiptap-content:focus-visible {
+  @apply ring-0 ring-offset-0;
+}
+.tiptap-content > * + * {
+  @apply mt-2;
+}
+.tiptap-content h1 {
+  @apply text-lg font-semibold;
+}
+.tiptap-content h2 {
+  @apply text-base font-semibold;
+}
+.tiptap-content h3 {
+  @apply text-sm font-semibold;
+}
+.tiptap-content ul {
+  @apply list-disc space-y-1 pl-5;
+}
+.tiptap-content ol {
+  @apply list-decimal space-y-1 pl-5;
+}
+.tiptap-content blockquote {
+  @apply border-l-2 border-border-strong pl-3 text-foreground-muted;
+}
+.tiptap-content code {
+  @apply rounded bg-surface-subtle px-1 py-0.5 font-mono text-[12.5px];
+}
+.tiptap-content pre {
+  @apply overflow-x-auto rounded-lg bg-zinc-900 p-3 font-mono text-xs text-zinc-100;
+}
+.tiptap-content pre code {
+  @apply bg-transparent p-0 text-inherit;
+}
+.tiptap-content a {
+  @apply underline underline-offset-2;
+}
+.tiptap-content p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  @apply pointer-events-none float-left h-0 text-foreground-subtle;
+}
